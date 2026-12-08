@@ -1,0 +1,29 @@
+/* Sakura Showdown theme: the one place for colors, fonts and panel style.
+   Every screen (title, table, hand, lobby, settings, results, invites, chat, tutorial)
+   and the privacy page use these tokens. */
+:root{
+  /* ink + sides: blue/yellow = your side, pink/purple = opponents */
+  --ink:#3b2f4a;
+  --me1:#DCEFFC; --me2:#FFF4C2;      /* player side */
+  --op1:#F3DDF5; --op2:#FAD1E6;      /* opponent side */
+  /* accents */
+  --sun:#FFE27A; --sky:#8EC5F0; --mint:#A8E6C9; --lilac:#E4C6F5; --pink:#F7A8D8;
+  --berry:#F06C9B; --orchid:#B57EDC; --plum:#6A3A8C; --rose:#B0306A; --cloud:#BFE3FA; --tipblue:#5B9BD5;
+  --paper:#ffffff;
+  /* type */
+  --font-pixel:'Press Start 2P',monospace;
+  --font-text:'VT323',monospace;
+  /* shapes */
+  --px:4px;
+  --panel-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink);
+  --cw:clamp(56px,8.6vw,100px);
+}
+/* soft panel used by settings, coach, overlays */
+.panel{background:var(--paper);box-shadow:var(--panel-shadow)}
+/* Large Text (Settings) */
+html.large body{font-size:28px}
+html.large .btn{zoom:1.12}
+html.large .note,html.large #tip,html.large .msg,html.large #toast,html.large #coachText,html.large .err{zoom:1.18}
+/* Calm motion (Settings): same as the system Reduce Motion */
+html.calm *,html.calm *::before,html.calm *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
+html.calm #petals{display:none}

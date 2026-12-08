@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "Holiday windows use the device's local date. Dates are MM-DD. Special words: thanksgiving (US, 4th Thursday of November), easter (Western Easter Sunday), easter-14 (14 days before it). Edit freely.",
+  "windows": {
+    "halloween":    { "name": "Halloween",    "emoji": "🎃", "start": "10-01",     "end": "10-31" },
+    "thanksgiving": { "name": "Thanksgiving", "emoji": "🍂", "start": "11-01",     "end": "thanksgiving" },
+    "christmas":    { "name": "Christmas",    "emoji": "❄️", "start": "12-01",     "end": "12-31" },
+    "easter":       { "name": "Easter",       "emoji": "🐣", "start": "easter-14", "end": "easter" },
+    "july4":        { "name": "4th of July",  "emoji": "🎆", "start": "06-28",     "end": "07-07" }
+  },
+  "drops": {
+    "note": "One reward drop per finished game. Weights are relative. Each holiday item uses its type weight times the multiplier: inSeason for the current holiday, offSeason for every other holiday (and for all of them outside any window).",
+    "baseSticker": 1.0,
+    "holidayItem": { "hat": 0.25, "sticker": 0.3, "machine": 0.15, "back": 0.2, "mat": 0.2 },
+    "inSeasonMultiplier": 5,
+    "offSeasonMultiplier": 0.2,
+    "pityGames": 5
+  }
+}
