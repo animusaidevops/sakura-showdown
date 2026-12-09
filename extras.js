@@ -75,10 +75,38 @@
   const voiceIndex = () => vLoad || (vLoad = fetch('voice/index.json').then(r => r.ok ? r.json() : {}).then(j => (VIDX = j || {})).catch(() => (VIDX = {})));
   if (lsGet('cb_speak') === '1') voiceIndex();
   const clip = t => VIDX && VIDX[vkey(t)];
+  // Trevor has his own recorded voice (wise old British grandpa spider). His trick lines name players, so he speaks a
+  // name-free version: "your" when the trick hit this device's player, otherwise a general one; the screen shows the names.
+  const tclip = t => VIDX && VIDX['trevor' + vkey(t)];
+  const TREV = {
+    snatch: ['Hehehe! I snatched one of your cards! Here, take a random card instead.', 'Hehehe! I snatched a card! Here, take a random card instead.'],
+    swap1: ['Switcheroo! I swapped one of your cards!', 'Switcheroo! I swapped one card between two players!'],
+    reshuffle: ['Shuffle shuffle! You have to reshuffle your WHOLE hand!', 'Shuffle shuffle! Somebody has to reshuffle their WHOLE hand!'],
+    gift: ['I brought you a present... it is an EXTRA CARD! Mwahaha!', 'I brought a present... it is an EXTRA CARD! Mwahaha!'],
+    swapall: ['TOTAL CHAOS! I swapped your WHOLE hand!', 'TOTAL CHAOS! I swapped two WHOLE hands!'] };
+  const TREV_WIN = ['Nooo! My sneaky tricks failed!', 'Mwahaha! Try again if you dare!', 'Grrr... no fair! REMATCH?!', 'Grrr... rematch?!'];
+  window.trevLines = () => [].concat(...Object.values(TREV), Object.keys(CINFO).map(c => 'I spun a web on the pile! Now the color is ' + CINFO[c].n + '!'), TREV_WIN); // tools/voice-lines.mjs
+  function trevLine(ev) {
+    if (ev.k === 'color') return cleanT(ev.text);
+    const me = myIdx(), mine = G.mode !== 'pass' && (ev.t === me || ev.o === me && (ev.k === 'swap1' || ev.k === 'swapall'));
+    return TREV[ev.k] ? TREV[ev.k][mine ? 0 : 1] : '';
+  }
+  // One shared <audio> element, unlocked on the first tap (iOS only lets an element play without a tap once it has
+  // played from one), so every later clip can start on its own. iOS: audio session "playback" (silent switch doesn't mute).
+  let VA = null; const va = () => VA || (VA = typeof Audio !== 'undefined' ? new Audio() : null);
+  function unlockAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (_) {}
+    try { const c = window.ac && window.ac(); if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0) } } catch (_) {}
+    try { const a = va(); if (a && !playing) { a.muted = true; a.src = 'voice/v062.mp3'; const pr = a.play(); const back = () => { if (!playing) { a.pause() } a.muted = false };
+      if (pr && pr.then) pr.then(back, back); else back() } } catch (_) {}
+  }
+  { const UE = ['pointerdown', 'touchend', 'keydown'], first = () => { UE.forEach(x => window.removeEventListener(x, first, true)); unlockAudio() }; UE.forEach(e => window.addEventListener(e, first, true)) }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (_) {}
   function playClips(files) {
-    const seq = ++playSeq; let i = 0;
-    const next = () => { if (seq !== playSeq || i >= files.length) { playing = null; return }
-      const a = new Audio('voice/' + files[i++]); playing = a; a.onended = next; a.onerror = next; const pr = a.play(); if (pr && pr.catch) pr.catch(next) };
+    const seq = ++playSeq; let i = 0; const a = va(); if (!a) return false;
+    const next = () => { if (seq !== playSeq || i >= files.length) { if (seq === playSeq) playing = null; return }
+      let done = false; const fin = () => { if (!done && seq === playSeq) { done = true; next() } }; // each clip advances once (ended / error / refused)
+      a.onended = fin; a.onerror = fin; a.muted = false; a.src = 'voice/' + files[i++]; playing = a; const pr = a.play(); if (pr && pr.catch) pr.catch(fin) };
     next(); return true;
   }
   function ttsSay(t) {
@@ -119,7 +147,9 @@
     if (speakOn() && a && a.t === 'play' && G.S) { const c = G.S.players[myIdx()].hand.find(x => x.id === a.id); if (c) { hush(); sayParts([cardName(c), c.c === 'wild' && a.color ? CINFO[a.color].n : '']) } }
     return _act(a) };
   const _toast = window.toast; window.toast = function (t) { _toast(t); say(t) };
-  const _trev = window.showTrevor; window.showTrevor = function (ev) { _trev(ev); say('Trevor says: ' + ev.text) };
+  const _trev = window.showTrevor; window.showTrevor = function (ev) { _trev(ev); if (!speakOn() || !ev) return; hush();
+    const go = () => { const c = tclip(trevLine(ev)); return c ? playClips([c]) : sayNow(cleanT('Trevor says: ' + ev.text)) };
+    if (!VIDX) { voiceIndex().then(go); return } go() };
   const _mys = window.showMys; window.showMys = function (ev) { _mys(ev); if (ev) say(ev.title + ' ' + ev.text) };
   const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) { if (speakOn() && clip(s[1])) sayParts([s[1]]); else say(O.name + ' sent a sticker: ' + s[1]) } };
   const _rc = window.recvChat; window.recvChat = function (text, p, ty) { const r = _rc(text, p, ty); const O = G.S && G.S.players[p | 0]; if (O && (p | 0) !== myIdx()) { if (!ty && QUICK.includes(text)) { if (speakOn() && clip(text)) sayParts([text]); else say(O.name + ' says: ' + text) } else if (ty && r) say(O.name + ' says: ' + r) } return r }; // ty: typed family chat (already filtered)
@@ -394,7 +424,9 @@
     if (G.mode === 'async' && G.async) { const s = seenDone(); s[G.async.id] = 1; const k = Object.keys(s); if (k.length > 40) delete s[k[0]]; lsSet('cb_turn_seen', JSON.stringify(s)) }
     const rest = !!bedReason(); $('rematchBtn').style.display = rest || G.mode === 'async' ? 'none' : '';
     if (rest) { sleepNext = true; $('winSub').textContent = pup() + ': "*Yaaawn* Great game! Time to rest now."' }
-    say($('winText').textContent) };
+    const tq = (/^Trevor: "(.*)"$/.exec($('winSub').textContent) || [])[1], wt = cleanT($('winText').textContent);
+    const goWin = () => { const tc = tq && tclip(tq); return tc && clip(wt) ? playClips([clip(wt), tc]) : say(wt) }; // never mixes clips with the device voice
+    if (!speakOn()) return; if (!VIDX) voiceIndex().then(goWin); else goWin() };
   const _render = window.render; window.render = function () {
     const S = G.S, prev = render.lastGid, prevDone = render.lastDone;
     if (S && G.mode === 'online' && !G.isHost && prev && S.gid !== prev && prevDone && bedReason()) { render.lastGid = null; toMenu(); showSleep(); return } // host started a rematch after our last game
