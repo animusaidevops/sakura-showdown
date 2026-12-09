@@ -282,7 +282,6 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
 <div id="sTitle" class="screen on bgop">
   <button class="btn y" id="inviteBanner" style="display:none;font-size:13px;animation:pulse 1s steps(2) infinite"></button>
   <h1 id="gameTitle">SAKURA SHOWDOWN</h1>
-  <div class="row parade" id="parade"></div>
   <div class="row" style="margin-top:18px">
     <span id="famRow" style="display:contents"></span><span id="friendRow" style="display:contents"></span>
     <button class="btn y" data-go="online">PLAY ONLINE<br><span style="font-size:10px">2-4 iPads, share a link</span></button>
@@ -1597,8 +1596,6 @@ function joinGame(code,auto,quick,resume){
 
 /* ---------- INIT ---------- */
 (function init(){
-  ANIMALS.concat([{id:'pup'}]).forEach(a=>{const im=document.createElement('img');im.className='spr';im.src=sprite(a.id);im.alt='';$('parade').appendChild(im)});
-  const tv=document.createElement('img');tv.className='spr';tv.src=sprite('trevor');tv.alt='';$('parade').appendChild(tv);
   $('helperSpr').src=sprite('pup');$('blasterImg').src=ARTS.machine_gumball||sprite('blaster');$('gameTitle').textContent=GAME_TITLE.toUpperCase();document.title=GAME_TITLE;document.querySelectorAll('.gt').forEach(e=>e.textContent=GAME_TITLE);document.querySelectorAll('.gts').forEach(e=>e.textContent=shortTitle());{const mt=document.querySelector('meta[name=apple-mobile-web-app-title]');if(mt)mt.content=shortTitle()}
   {const mh=location.hash.match(/^#machine=([a-z]+)$/);if(mh&&MACHINES[mh[1]])G.forceMachine=mh[1]}$('trevorBig').src=sprite('trevor');
   $('winPup').src=sprite('pup');$('lurkImg').src=sprite('trevor');$('winTrev').src=sprite('trevor');
