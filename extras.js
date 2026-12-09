@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e };
-  const aniOk = id => ANIMALS.some(a => a.id === id) ? id : 'pup';
+  const aniOk = id => ANIMALS.some(a => a.id === id) ? id : 'fox'; // unknown avatar (newer app) -> Fox
   const aniName = id => (ANIMALS.find(a => a.id === id) || { name: 'Puppy' }).name;
   const jget = (k, d) => { try { const v = JSON.parse(lsGet(k) || 'null'); return v == null ? d : v } catch (_) { return d } };
   const onTitle = () => $('sTitle').classList.contains('on');
@@ -56,45 +56,82 @@
   { const t = $('sTitle'), rows = t.querySelectorAll(':scope > .row'); t.insertBefore(tRow, rows[rows.length - 1]) }
 
   /* =====================================================================
-     4. READ-ALOUD (device's built-in voice; nothing leaves the device)
+     4. READ-ALOUD: pre-recorded puppy voice for every fixed line (voice/*.mp3, bundled, works offline);
+        the device's own voice only for dynamic text (names etc.). Nothing leaves the device.
      ===================================================================== */
-  const SP = window.speechSynthesis, canSpeak = !!(SP && typeof SpeechSynthesisUtterance !== 'undefined');
+  const SP = window.speechSynthesis, hasTTS = !!(SP && typeof SpeechSynthesisUtterance !== 'undefined');
+  const canSpeak = hasTTS || typeof Audio !== 'undefined';
   let voices = [];
   const loadVoices = () => { try { voices = SP.getVoices().filter(v => v.localService !== false && /^en/i.test(v.lang)) } catch (_) { voices = [] } };
-  if (canSpeak) { loadVoices(); try { SP.addEventListener('voiceschanged', loadVoices) } catch (_) {} }
+  if (hasTTS) { loadVoices(); try { SP.addEventListener('voiceschanged', loadVoices) } catch (_) {} }
+  // best on-device voice: Premium > Enhanced > known friendly voices > any English
+  const voiceScore = v => (/premium/i.test(v.name + ' ' + v.voiceURI) ? 40 : 0) + (/enhanced/i.test(v.name + ' ' + v.voiceURI) ? 30 : 0) +
+    (/samantha|karen|moira|tessa|zira|aria|jenny|ava|allison|susan|female/i.test(v.name) ? 10 : 0) + (/en-US/i.test(v.lang) ? 2 : 0);
+  const bestVoice = () => voices.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0];
   const speakOn = () => canSpeak && lsGet('cb_speak') === '1';
-  function say(text, force) {
-    if (!(force ? canSpeak : speakOn())) return false;
-    const t = fillPup(String(text || '')).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '').replace(/\s+/g, ' ').trim();
-    if (!t) return false;
+  const cleanT = text => fillPup(String(text || '')).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '').replace(/\s+/g, ' ').trim();
+  const vkey = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');   // same as tools/voice-lines.mjs (spacing never matters)
+  let VIDX = null, vLoad = null, playing = null, playSeq = 0;
+  const voiceIndex = () => vLoad || (vLoad = fetch('voice/index.json').then(r => r.ok ? r.json() : {}).then(j => (VIDX = j || {})).catch(() => (VIDX = {})));
+  if (lsGet('cb_speak') === '1') voiceIndex();
+  const clip = t => VIDX && VIDX[vkey(t)];
+  function playClips(files) {
+    const seq = ++playSeq; let i = 0;
+    const next = () => { if (seq !== playSeq || i >= files.length) { playing = null; return }
+      const a = new Audio('voice/' + files[i++]); playing = a; a.onended = next; a.onerror = next; const pr = a.play(); if (pr && pr.catch) pr.catch(next) };
+    next(); return true;
+  }
+  function ttsSay(t) {
+    if (!hasTTS) return false;
     try {
       if (!voices.length) loadVoices();
-      const v = voices.find(x => /samantha|karen|moira|tessa|zira|aria|jenny|female/i.test(x.name)) || voices[0];
+      const v = bestVoice();
       if (!v && voices.length === 0 && SP.getVoices().length) return false; // only online voices here: stay quiet (on-device only)
       const u = new SpeechSynthesisUtterance(t.slice(0, 280)); if (v) { u.voice = v; u.lang = v.lang } else u.lang = 'en-US';
       u.rate = .95; u.pitch = 1.15; SP.speak(u); return true;
     } catch (_) { return false }
   }
-  const hush = () => { try { canSpeak && SP.cancel() } catch (_) {} };
-  window.sayAloud = say;
+  // say(text): one pre-recorded clip, or a clip per sentence, else the device voice
+  function say(text, force) {
+    if (!(force ? canSpeak : speakOn())) return false;
+    const t = cleanT(text); if (!t) return false;
+    if (!VIDX) { voiceIndex().then(() => sayNow(t)); return true }
+    return sayNow(t);
+  }
+  function sayNow(t) {
+    const one = clip(t); if (one) return playClips([one]);
+    const parts = (t.match(/[^.!?]+[.!?]*/g) || []).map(x => x.trim()).filter(Boolean);
+    if (parts.length > 1 && parts.every(clip)) return playClips(parts.map(clip));
+    return ttsSay(t);
+  }
+  // sayParts([...]): play the pieces as clips when every piece has one, else read the whole sentence with the device voice
+  function sayParts(parts, force) {
+    if (!(force ? canSpeak : speakOn())) return false;
+    const ps = parts.filter(Boolean).map(cleanT);
+    const go = () => ps.every(clip) ? playClips(ps.map(clip)) : ttsSay(ps.join(' '));
+    if (!VIDX) { voiceIndex().then(go); return true }
+    return go();
+  }
+  const hush = () => { playSeq++; try { if (playing) { playing.pause(); playing = null } } catch (_) {} try { hasTTS && SP.cancel() } catch (_) {} };
+  window.sayAloud = say; window.sayParts = sayParts;
   // hooks: card plays, your turn + top card, toasts, Trevor, mystery boxes, chat + stickers, tutorial, wins
   const _act = window.act; window.act = function (a) {
-    if (speakOn() && a && a.t === 'play' && G.S) { const c = G.S.players[myIdx()].hand.find(x => x.id === a.id); if (c) { hush(); say(cardName(c) + (c.c === 'wild' && a.color ? ', ' + CINFO[a.color].n : '')) } }
+    if (speakOn() && a && a.t === 'play' && G.S) { const c = G.S.players[myIdx()].hand.find(x => x.id === a.id); if (c) { hush(); sayParts([cardName(c), c.c === 'wild' && a.color ? CINFO[a.color].n : '']) } }
     return _act(a) };
   const _toast = window.toast; window.toast = function (t) { _toast(t); say(t) };
   const _trev = window.showTrevor; window.showTrevor = function (ev) { _trev(ev); say('Trevor says: ' + ev.text) };
   const _mys = window.showMys; window.showMys = function (ev) { _mys(ev); if (ev) say(ev.title + ' ' + ev.text) };
-  const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) say(O.name + ' sent a sticker: ' + s[1]) };
-  const _rc = window.recvChat; window.recvChat = function (text, p) { const r = _rc(text, p); const O = G.S && G.S.players[p | 0]; if (O && QUICK.includes(text) && (p | 0) !== myIdx()) say(O.name + ' says: ' + text); return r };
+  const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) { if (speakOn() && clip(s[1])) sayParts([s[1]]); else say(O.name + ' sent a sticker: ' + s[1]) } };
+  const _rc = window.recvChat; window.recvChat = function (text, p) { const r = _rc(text, p); const O = G.S && G.S.players[p | 0]; if (O && QUICK.includes(text) && (p | 0) !== myIdx()) { if (speakOn() && clip(text)) sayParts([text]); else say(O.name + ' says: ' + text) } return r };
   const _tut = window.tutShow; window.tutShow = function () { _tut(); if (G.tut) { hush(); say($('coachText').textContent) } };
   // "your turn" + the top card, once per turn
   let spokeTurn = null;
   function sayTurn() { const S = G.S; if (!S || !speakOn() || S.winner !== null) return; const me = myIdx(); if (S.turn !== me || G.mode === 'pass' && G.viewer !== S.turn) return;
     const k = S.gid + ':' + S.turns; if (spokeTurn === k) return; spokeTurn = k; const t = topCard(S);
-    setTimeout(() => say('Your turn! The top card is ' + cardName(t) + (t.c === 'wild' ? ', color ' + CINFO[S.color].n : '') + '.'), 900) }
+    setTimeout(() => sayParts(['Your turn!', 'The top card is', cardName(t), t.c === 'wild' ? 'color ' + CINFO[S.color].n : '']), 900) }
   // settings toggle + rules button
   { const calmRow = $('setCalm').closest('.setrow'), r = el('div', 'setrow'); r.innerHTML = '<span id="setSpeakLbl">Read aloud</span><button class="btn" id="setSpeak"></button>'; calmRow.after(r);
-    $('setSpeak').onclick = () => { if (!canSpeak) return; lsSet('cb_speak', speakOn() ? '0' : '1'); renderSettings(); sfx.tap(); if (speakOn()) say("Hi! I'm " + pup() + "! I will read the cards to you.") };
+    $('setSpeak').onclick = () => { if (!canSpeak) return; lsSet('cb_speak', speakOn() ? '0' : '1'); renderSettings(); sfx.tap(); if (speakOn()) voiceIndex(), say("Hi! I'm " + pup() + "! I will read the cards to you.") };
     const how = $('sHow'), b = el('button', 'btn g', 'READ TO ME \u{1F50A}'); b.id = 'howSay'; b.style.margin = '6px';
     b.onclick = () => { sfx.tap(); hush(); const box = how.querySelector('.pxbox'); say(box ? box.innerText.replace(/\*/g, '') : '', true) };
     if (canSpeak) how.insertBefore(b, how.querySelector('.pxbox')) }
