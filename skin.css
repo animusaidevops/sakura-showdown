@@ -1,0 +1,172 @@
+/* Sakura Showdown art pass (ui-art-pass): pixel UI kit (ui/*.png) + scene backgrounds (bg/*.png).
+   Loaded after the game's own styles. Kit pieces are 1x pixel art drawn at --ap (2-4 CSS px per
+   art pixel, set by skin.js to match how big the background's pixels are on this screen). */
+:root{--ap:3px;--bgL:none;--bgP:none;--matdark:rgba(43,43,101,.38)}
+
+/* ---------- scene background (one of 10 per round, picked by orientation) ---------- */
+#app{background:#3b2f4a}
+#app::before{content:'';position:absolute;inset:0;z-index:-1;background:#3b2f4a var(--bgL) center/cover no-repeat;image-rendering:pixelated}
+@media (orientation:portrait){#app::before{background-image:var(--bgP)}}
+.bgme,.bgop{background-color:transparent!important;background-image:none!important}
+
+/* ---------- 9-slice panels ---------- */
+.kit-washi,#opp,#helper #tip,#coach,.screen.artscene::before{
+  border-style:solid;border-width:calc(5*var(--ap));border-color:transparent;
+  border-image:url(ui/panel_washi.png) 5 fill / calc(5*var(--ap)) / 0 round;image-rendering:pixelated;
+  background:none;box-shadow:none}
+.kit-lacquer{border-style:solid;border-width:calc(4*var(--ap));border-image:url(ui/panel_lacquer.png) 4 fill / calc(4*var(--ap)) round;image-rendering:pixelated;background:none;color:#FFE27A}
+
+/* small sakura ornaments on the floating panels */
+#opp::after,#coach::after,.screen.artscene>.kit-orn{content:'';position:absolute;width:calc(13*var(--ap));height:calc(5*var(--ap));
+  background:url(ui/sprig.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
+#opp::after{left:calc(10*var(--ap));top:calc(-3*var(--ap))}
+#coach::after{right:calc(12*var(--ap));top:calc(-3*var(--ap))}
+
+/* ---------- game: floating panels so the scene shows around them ---------- */
+#app{padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) 0 calc(env(safe-area-inset-left) + 6px);gap:6px}
+#opp{margin:0;min-height:0;padding:4px 8px;border-bottom-style:solid;position:relative;z-index:3;
+  margin-right:var(--tbw,0px)}  /* leaves room for the icon cluster: no empty band above the opponents */
+#opp.multi{padding:4px 6px}
+#opp .obox .who{min-width:0;flex:0 1 auto}#opp .obox .who b{max-width:100%}  /* names stay inside the panel, never under the icon cluster */
+.obox.turn{background:rgba(255,226,122,.85);box-shadow:none;outline:calc(1*var(--ap)) solid var(--ink)}
+#table{background:radial-gradient(ellipse at 50% 50%,var(--matdark) 0,rgba(43,43,101,.22) 55%,rgba(43,43,101,.08) 100%) padding-box;
+  border-style:solid;border-width:calc(7*var(--ap));border-color:transparent;border-image:url(ui/mat_frame.png) 7 / calc(7*var(--ap)) round;
+  image-rendering:auto;margin:0;min-height:0}
+#table::before{display:none}
+#table.hasmat{background:radial-gradient(ellipse at 50% 50%,var(--matdark) 0,rgba(43,43,101,.14) 70%) padding-box,var(--matimg) 0 0/64px 64px padding-box;image-rendering:pixelated}
+#table .tcol{image-rendering:auto}
+#helper{margin:0;padding:0;border-top:0;background:none!important;gap:8px}
+#helper #tip{padding:2px 8px}
+#helper img#helperSpr{filter:drop-shadow(0 2px 0 rgba(59,47,74,.6))}
+#me{margin:0 -6px;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(rgba(43,43,101,.0),rgba(43,43,101,.42) 30%,rgba(43,43,101,.5))!important}
+#me .who b{display:inline-block;margin-top:2px;padding:0 4px;font-size:10px;line-height:1.5;color:#FFE27A;word-break:break-all;
+  border-style:solid;border-width:calc(3*var(--ap));border-image:url(ui/panel_lacquer.png) 4 fill / calc(3*var(--ap)) round;image-rendering:pixelated}
+.tlabel{border-style:solid;border-width:calc(3*var(--ap));border-image:url(ui/panel_washi.png) 5 fill / calc(3*var(--ap)) round;image-rendering:pixelated;background:none;box-shadow:none;padding:2px 4px}
+#turnBanner{border-style:solid;border-width:calc(4*var(--ap));border-image:url(ui/panel_washi.png) 5 fill / calc(4*var(--ap)) round;background:none;box-shadow:none;padding:6px 8px}
+#turnBanner.mine{border-image:none;background:var(--sun);box-shadow:var(--panel-shadow)}
+
+/* ---------- compact icon cluster (MENU / MUSIC / SOUND) ---------- */
+#topBtns{top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 6px);gap:6px}
+#topBtns .btn{width:46px;height:46px;min-width:46px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0}
+#topBtns .btn svg{width:24px;height:24px;display:block;image-rendering:pixelated;shape-rendering:crispEdges}
+#topBtns .btn.off svg .on{display:none}#topBtns .btn:not(.off) svg .off{display:none}
+
+/* ---------- current colour: a clear chip (dot + symbol + name) ---------- */
+#gem.chip{width:auto;height:auto;min-height:28px;margin-top:10px;padding:2px 8px 2px 4px;display:flex;align-items:center;gap:6px;background:#fdf8f4!important;
+  box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);font-family:var(--font-pixel);font-size:10px;color:var(--ink)}
+#gem.chip i{font-style:normal;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:13px;color:var(--ink);
+  box-shadow:0 -2px 0 0 var(--ink),0 2px 0 0 var(--ink),-2px 0 0 0 var(--ink),2px 0 0 0 var(--ink)}
+
+/* ---------- tutorial: bubble points at what it teaches, never on top of it ---------- */
+#coach.aim{transform:none;left:0;top:0;width:var(--cw-coach,min(460px,92vw))}
+#coach .aimArrow{position:absolute;width:0;height:0;border:12px solid transparent;pointer-events:none}
+#coach .aimArrow.up{top:calc(-5*var(--ap) - 22px);border-bottom-color:var(--ink)}
+#coach .aimArrow.down{bottom:calc(-5*var(--ap) - 22px);border-top-color:var(--ink)}
+#coach .aimArrow.left{left:calc(-5*var(--ap) - 22px);border-right-color:var(--ink)}
+#coach .aimArrow.right{right:calc(-5*var(--ap) - 22px);border-left-color:var(--ink)}
+.tutAim{outline:4px dashed #FFE27A;outline-offset:3px;animation:tutAim 1s steps(2) infinite}
+@keyframes tutAim{50%{outline-color:#F06C9B}}
+html.calm .tutAim{animation:none}
+#coach.aim{display:grid;grid-template-columns:56px 1fr auto auto;align-items:center;gap:4px 10px;padding:4px 8px}
+#coach.aim img{width:56px;height:56px;grid-row:1/3}
+#coach.aim #coachText{grid-column:2/5;font-size:22px;line-height:1.05}
+#coach.aim #coachNext{grid-column:3;grid-row:2;justify-self:end}#coach.aim #coachSkip{grid-column:4;grid-row:2}
+#coach.aim.compact{grid-template-columns:44px 1fr auto auto;gap:2px 8px;padding:2px 6px}
+#coach.aim.compact img{width:44px;height:44px}
+#coach.aim.compact #coachText{font-size:19px;line-height:1}
+#coach.aim.tiny{grid-template-columns:1fr auto auto;padding:0 4px}
+#coach.aim.tiny img{display:none}
+#coach.aim.tiny #coachText{grid-column:1/4;font-size:16px}
+#coach.aim.tiny #coachNext{grid-column:2}#coach.aim.tiny #coachSkip{grid-column:3}
+#coach.aim.tiny .btn{font-size:9px;padding:4px 8px}
+body.tut-on #helper{visibility:hidden}  /* one Biscuit at a time: the tip bar hides while a tutorial step shows */
+
+/* ---------- menu screens: the round's scene + one framed washi panel behind the content ---------- */
+.screen.artscene{background:#3b2f4a!important}
+.screen.artscene::after{content:'';position:fixed;inset:0;z-index:-2;background:#3b2f4a var(--bgL) center/cover no-repeat;image-rendering:pixelated}
+@media (orientation:portrait){.screen.artscene::after{background-image:var(--bgP)}}
+.screen.artscene::before{content:'';position:fixed;z-index:-1;left:50%;transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top) + 58px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(780px,calc(100vw - 16px))}
+
+/* ---------- phones turned sideways ---------- */
+@media (max-height:500px) and (orientation:landscape){
+  #app{padding-top:calc(env(safe-area-inset-top) + 3px);gap:3px}
+  #opp,#opp.multi{padding:0 6px;padding-right:6px}
+  #table{border-width:calc(5*var(--ap));border-image-width:calc(5*var(--ap))}
+  :root{--cw:56px}#hand,#hand.many{--cw:56px}
+  #helper #tip{padding:0 6px;font-size:16px}
+  #me{padding:2px 8px calc(2px + env(safe-area-inset-bottom))}
+  #gem.chip{margin-top:4px;min-height:24px;font-size:8px}
+}
+/* upright phones: no empty band above the opponents */
+@media (orientation:portrait) and (max-width:520px){
+  #opp,#opp.multi{padding-top:4px}
+}
+
+/* ---------- animal picker: 15 animals in a scrollable grid (every tile >=44pt) ---------- */
+.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;width:min(760px,94vw);max-height:min(58vh,520px);
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 8px 12px;margin:10px auto}
+.ani{width:auto;min-height:44px}
+.ani span{font-size:20px}
+.ani.sel img{animation:hop 1s steps(2) infinite}          /* the same 2-step idle hop every animal uses */
+html.calm .ani.sel img{animation:none}
+.ani.grown::before{content:'GROWN-UP';position:absolute;top:4px;right:4px;font-family:var(--font-pixel);font-size:7px;padding:2px 3px;background:#fdf8f4;color:var(--plum);box-shadow:0 0 0 2px var(--plum)}
+@media (max-height:500px) and (orientation:landscape){.animals{max-height:46vh;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.ani img{width:64px;height:64px}}
+
+/* Trevor: a short thread when the mat is crowded (skin.js placeTrevor) */
+#lurk.shortThread i{height:8px!important}
+#lurk{top:0}
+
+/* contrast pass (tools/contrast_check.py): opponent names readable, secondary text darker */
+#opp .obox .who b{font-size:12px}
+#opp .obox .who small{color:var(--plum,#6a3a8c)}
+@media (max-height:500px) and (orientation:landscape){#opp .obox .who b{font-size:11px}}
+/* landscape phones: the picker keeps at least one full row of animals visible (it was squeezed to a sliver) */
+@media (max-height:500px) and (orientation:landscape){
+  #sSetup .animals{flex:0 0 auto;height:max(124px,calc(100vh - 222px));max-height:none;margin:6px auto;padding:6px 8px}
+  #sSetup h2,#sSetup .title{margin:2px 0}
+}
+/* smallest phones sideways (iPhone SE: 320pt tall): thinner frame, smaller machine + chip so nothing collides */
+@media (max-height:360px) and (orientation:landscape){
+  #table{border-width:calc(3*var(--ap));border-image-width:calc(3*var(--ap));gap:10px}
+  #blaster{width:40px}
+  #machLabel{font-size:7px;padding:2px 4px;margin-top:0}
+  .card.pile{--cw:42px}
+  #opp.multi~#table .card.pile,body:has(#opp.multi) .card.pile{--cw:34px}
+  #gem.chip{margin-top:2px;min-height:18px;font-size:7px;padding:1px 6px 1px 2px}
+  #gem.chip i{width:15px;height:15px;font-size:9px}
+  #turnBanner{font-size:9px;width:110px}
+  #sSetup .animals{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:92px;grid-template-rows:1fr;height:104px;overflow-x:auto;overflow-y:hidden}
+  #sSetup .animals .ani img{width:52px;height:52px}
+  #sSetup .animals .ani span{font-size:9px;white-space:normal;text-align:center;line-height:1.1}
+  #sSetup #nameIn{padding:6px 10px;font-size:14px;margin:2px 0}
+  #sSetup{padding-top:max(68px,calc(env(safe-area-inset-top) + 66px))}
+  #sSetup h2{margin:0;font-size:14px}
+  #sSetup .animals{height:98px;margin:4px auto;justify-content:start;justify-items:stretch}
+  #sSetup .row{margin-top:0}
+  #sSetup .err:empty{display:none}
+  /* table: machine + label side by side, colour chip beside the pile */
+  #table{border-width:calc(2*var(--ap));border-image-width:calc(2*var(--ap))}
+  #table .tcol{flex-direction:row;align-items:center;gap:6px}
+  #table .tcol:has(#turnBanner){flex-direction:column}
+  #gem.chip{margin-top:0}
+}
+/* narrow phones upright (iPhone SE, 320pt): smaller avatar, the whole name on one line under it; smaller machine + pile */
+@media (orientation:portrait) and (max-width:360px){
+  #opp .obox{flex-direction:column;align-items:center;gap:0;text-align:center}
+  #opp .obox img.spr{width:44px!important;height:44px!important}
+  #opp .obox .who b{font-size:9px;white-space:nowrap;display:block}
+  #opp .obox .who small{font-size:14px;white-space:nowrap}
+  #table{border-width:calc(3*var(--ap));border-image-width:calc(3*var(--ap))}
+  #blaster{width:60px}
+  #machLabel{font-size:7px;padding:2px 4px}
+  .card.pile{--cw:56px}
+  #gem.chip{margin-top:4px;min-height:22px;font-size:7px}
+  #turnBanner{font-size:10px}
+}
+/* the LAST CARD shout on the pass screen sits top-left, clear of the MENU/MUSIC/SOUND cluster (UAT: Grace) */
+body:has(#coverOv.on) #shoutBtn{left:max(8px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 190px);white-space:normal}
+/* opponent names never wrap mid-word (12 letters max; shrink a little when 3-4 players share the row) */
+#opp .obox .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
+@media (orientation:portrait){#opp.multi .obox .who b{font-size:10px}}
+@media (max-height:500px) and (orientation:landscape){#opp.multi .obox .who b{font-size:8px}#opp.multi .obox img.spr{width:30px!important;height:30px!important}}

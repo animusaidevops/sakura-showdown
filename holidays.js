@@ -210,8 +210,9 @@ window.myHat = function () { const h = lsGet('cb_hat'), H = hatOk(h); if (H && H
 window.myBack = function () { const b = lsGet('cb_back'); if (ITEM[b]) return has(b) && ARTS[b] ? b : 'classic'; return baseMyBack() };
 function myMat() { const m = lsGet('cb_mat'); return m && ITEM[m] && has(m) ? m : null }
 function applyMat() { const t = document.getElementById('table'); if (!t) return; const m = myMat();
-  if (m) { t.style.backgroundImage = 'linear-gradient(rgba(250,209,230,.55) 0 50%,rgba(255,244,194,.55) 50% 100%),url(' + ARTS[m] + ')'; t.style.backgroundSize = 'auto,64px 64px'; t.style.imageRendering = 'pixelated' }
-  else { t.style.backgroundImage = ''; t.style.backgroundSize = ''; t.style.imageRendering = '' } }
+  // the mat tiles inside the framed play mat (skin.css #table.hasmat), under the soft centre darken
+  if (m) { t.style.setProperty('--matimg', 'url(' + ARTS[m] + ')'); t.classList.add('hasmat') }
+  else { t.style.removeProperty('--matimg'); t.classList.remove('hasmat') } }
 
 /* ---------- card machines: owned holiday machines join the rotation (more often in their season) ---------- */
 const basePick = window.pickMachine;
