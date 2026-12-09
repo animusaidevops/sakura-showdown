@@ -122,7 +122,7 @@
   const _trev = window.showTrevor; window.showTrevor = function (ev) { _trev(ev); say('Trevor says: ' + ev.text) };
   const _mys = window.showMys; window.showMys = function (ev) { _mys(ev); if (ev) say(ev.title + ' ' + ev.text) };
   const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) { if (speakOn() && clip(s[1])) sayParts([s[1]]); else say(O.name + ' sent a sticker: ' + s[1]) } };
-  const _rc = window.recvChat; window.recvChat = function (text, p) { const r = _rc(text, p); const O = G.S && G.S.players[p | 0]; if (O && QUICK.includes(text) && (p | 0) !== myIdx()) { if (speakOn() && clip(text)) sayParts([text]); else say(O.name + ' says: ' + text) } return r };
+  const _rc = window.recvChat; window.recvChat = function (text, p, ty) { const r = _rc(text, p, ty); const O = G.S && G.S.players[p | 0]; if (O && (p | 0) !== myIdx()) { if (!ty && QUICK.includes(text)) { if (speakOn() && clip(text)) sayParts([text]); else say(O.name + ' says: ' + text) } else if (ty && r) say(O.name + ' says: ' + r) } return r }; // ty: typed family chat (already filtered)
   const _tut = window.tutShow; window.tutShow = function () { _tut(); if (G.tut) { hush(); say($('coachText').textContent) } };
   // "your turn" + the top card, once per turn
   let spokeTurn = null;
