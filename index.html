@@ -187,7 +187,7 @@ body:has(#coverOv.on) #shoutBtn{bottom:auto;top:max(8px,env(safe-area-inset-top)
 .card .sym{position:absolute;top:6px;right:7px;font-size:calc(var(--cw)*.14);line-height:1;font-family:sans-serif}
 .card .sym.s2{top:auto;right:auto;bottom:6px;left:7px}
 #gem{display:flex;align-items:center;justify-content:center;font-size:20px;font-family:sans-serif;color:var(--ink)}
-#chatForm{display:none!important}
+#chatForm{display:none!important}#chatPanel.typed #chatForm{display:flex!important}#chatPanel.kb{height:auto!important;max-height:none}#chatPanel.kb #chatHead,#chatPanel.kb #chatLog,#chatPanel.kb #stickRow,#chatPanel.kb #quick{display:none}#chatForm.nope{animation:nope .3s steps(3)}@keyframes nope{33%{transform:translateX(-6px)}66%{transform:translateX(6px)}}
 #coach{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);z-index:74;display:none;align-items:center;gap:10px;padding:10px 12px;width:min(640px,94vw)}
 #coach.on{display:flex}
 #coach img{width:56px;height:56px;flex:none}
@@ -350,6 +350,9 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
   <h2>Grown-ups corner</h2>
   <div class="pxbox note" style="padding:16px 20px;text-align:left;max-width:680px;width:100%">
     <div class="row" style="justify-content:flex-start"><button class="btn g" id="famOpen" style="font-size:12px">FAMILY INVITES &#x1F514;</button></div>
+    <div class="gsec">CHAT</div>
+    <div class="setrow"><span>Allow typed chat with family</span><button class="btn" id="gTyped"></button></div>
+    <div style="font-size:18px">Typing only turns on when every player is an approved family device. With anyone else (or vs the puppy), kids use phrases and stickers. Messages go device to device and are never saved.</div>
     <div class="gsec">THIS iPAD'S GAME LINK</div>
     <div id="gMyCode"></div>
     <div id="gMyLink" style="font-size:19px;word-break:break-all"></div>
@@ -484,7 +487,7 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
 <button id="shoutBtn" class="btn y">LAST CARD!<br><span style="font-size:10px">tap fast! 1 card left!</span></button>
 <div id="reactPop"></div>
 <div id="mysOv" class="ov"><div id="mysBox" class="pxbox"><div id="mysEmoji"></div><h1 id="mysTitle">BOON!</h1><div id="mysText"></div></div></div>
-<div id="chatPanel"><div id="chatHead"><span class="pf" style="font-size:12px">CHAT</span><button id="chatClose" class="btn w" style="margin:0;padding:6px 10px;font-size:10px">CLOSE</button></div><div id="chatLog"></div><div id="stickRow"></div><div id="quick"></div><form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="60" placeholder="Say something nice" autocomplete="off" autocorrect="on" spellcheck="true" enterkeyhint="send"><button class="btn y" style="margin:0 4px;font-size:11px;padding:8px 10px">SEND</button></form></div>
+<div id="chatPanel"><div id="chatHead"><span class="pf" style="font-size:12px">CHAT</span><button id="chatClose" class="btn w" style="margin:0;padding:6px 10px;font-size:10px">CLOSE</button></div><div id="chatLog"></div><div id="stickRow"></div><div id="quick"></div><form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="80" placeholder="Type to your family" autocomplete="off" autocorrect="on" spellcheck="true" enterkeyhint="send"><button class="btn y" style="margin:0 4px;font-size:11px;padding:8px 10px">SEND</button></form></div>
 <div id="askOv" class="ov" style="background:rgba(59,47,74,.55);z-index:90"><div class="pxbox" style="padding:22px;text-align:center;max-width:560px"><h2 id="askText" style="margin-top:0">Leave this game?</h2><div class="row"><button class="btn y" id="askYes">YES</button><button class="btn w" id="askNo">NO</button></div></div></div>
 
 <div id="colorOv" class="ov"><div class="pxbox" style="padding:22px;text-align:center"><h2 style="margin-top:0">Pick a color!</h2><div class="cpick" id="cpick"></div></div></div>
@@ -1099,11 +1102,40 @@ const QUICK=['Hi!','Good luck!','Nice move!','Oh no!','Hehehe','Watch out for Tr
 const BOT_REPLIES=['Good luck!','Nice move!','Hehehe','Watch out for Trevor!','Your turn!','Yay!'];
 G.lastSend=0;
 function chatOn(){return G.mode==='online'||G.mode==='bot'||G.mode==='boss'}
+/* typed chat: only in online rooms where EVERY player is an approved family device (host checks signed passes
+   with the invite server), and only if this device's grown-up setting allows it. Messages go device to device
+   (relay through the host), are never sent to the server, saved or logged. Biscuit games: phrases + stickers only. */
+G.typed=false;G.typedSeq=0;
+const PASS={v:null,exp:0};
+function typedPref(){return flag('cb_typed',true)}
+function typedOn(){return G.mode==='online'&&!!G.S&&G.typed&&typedPref()}
+async function chatPass(){if(!typedPref()||!fam())return null;let meta={};try{meta=JSON.parse(lsGet('cb_fam_meta')||'{}')||{}}catch(e){}if(meta.pending)return null;
+  if(PASS.v&&PASS.exp>Date.now()+600000)return PASS.v;
+  try{const r=await api('POST','/api/chat/pass',{});if(!r||!r.pass)return null;PASS.v=r.pass;PASS.exp=Date.now()+(r.expiresIn|0)*1000;return PASS.v}catch(e){return null}}
+function sendPass(conn){chatPass().then(p=>{if(p&&conn&&conn.open)try{conn.send({t:'pass',pass:p})}catch(e){}})}
+function humanSeats(){if(G.S)return G.S.players.map((P,i)=>i).filter(i=>i!==G.me&&!G.S.players[i].bot);return(G.lobby||[]).map((x,i)=>i).filter(i=>i!==G.me)}
+function setTyped(on){on=!!on;if(G.typed!==on){G.typed=on;if(G.isHost)broadcast({t:'typed',on})}chatUI()}
+function typedRecheck(){if(!G.isHost||G.mode!=='online')return;clearTimeout(G.typedT);const seq=++G.typedSeq;setTyped(false); // off first: anyone new must be checked
+  G.typedT=setTimeout(async()=>{const seats=humanSeats();if(!seats.length)return;const passes=[];
+    for(const i of seats){const sl=(G.conns||[]).find(c=>c.p===i&&!c.away&&!c.dropped);if(!sl||!sl.pass)return;passes.push(sl.pass)}
+    const own=await chatPass();if(!own||seq!==G.typedSeq)return;
+    let ok=false;try{const r=await api('POST','/api/chat/check',{passes});ok=!!r&&r.ok===true}catch(e){}
+    if(seq===G.typedSeq)setTyped(ok)},400)}
+function chatUI(){const on=typedOn(),P=$('chatPanel'),I=$('chatIn');P.classList.toggle('typed',on);if(!on){I.value='';if(document.activeElement===I)try{I.blur()}catch(e){}}}
+function typedCheck(raw){const t=String(raw==null?'':raw).replace(/\s+/g,' ').trim();if(!t||t.length>80)return null;
+  if(/[\w.+-]+\s*(@|\(at\)|\[at\])\s*[\w-]+|:\/\/|\bwww\b|\b(dot|d0t)\s*(com|net|org|io)\b|\.(com|net|org|io|gg|me|co|tv|app|ly|uk|us|ca)\b/i.test(t))return null; // links + emails
+  if(/\d[\d\s().+\-]{5,}\d/.test(t)||(t.match(/\d/g)||[]).length>=4)return null; // phone-number-like
+  const r=checkText(t);return r.ok?r.text:null}
+function sendTyped(raw){if(!typedOn())return false;const now=Date.now();if(now-G.lastSend<1500){addMsg('sys','','Slow down a little!');return false}
+  const t=typedCheck(raw);if(!t){const f=$('chatForm');f.classList.remove('nope');void f.offsetWidth;f.classList.add('nope');sfx.bad();return false} // filtered: it just doesn't send
+  G.lastSend=now;addMsg('me',G.S.players[myIdx()].name,t);sfx.tap();
+  if(G.isHost)broadcast({t:'chat',text:t,p:G.me,ty:1});else if(G.conn&&G.conn.open)G.conn.send({t:'chat',text:t,ty:1});
+  return true}
 function addMsg(kind,from,text){const log=$('chatLog'),d=document.createElement('div');d.className='msg '+kind;
   if(from){const b=document.createElement('b');b.textContent=from;d.appendChild(b)}d.appendChild(document.createTextNode(text));log.appendChild(d);
   while(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 function prepChat(){$('chatLog').innerHTML='';$('chatDot').classList.remove('on');$('chatPanel').classList.remove('on');$('chatBtn').style.display=chatOn()?'':'none';$('reactBtn').style.display=chatOn()?'':'none';$('reactPop').classList.remove('on');
-  addMsg('sys','','Tap a phrase or a sticker to say hi! '+pup()+' is listening. Woof!')}
+  addMsg('sys','','Tap a phrase or a sticker to say hi! '+pup()+' is listening. Woof!');chatUI()}
 function sendChat(raw){if(!G.S||!QUICK.includes(raw))return false;const now=Date.now(); // preset phrases only (no free typing)
   if(now-G.lastSend<1500){addMsg('sys','','Slow down a little!');return false}
   const r=checkText(raw);
@@ -1113,7 +1145,7 @@ function sendChat(raw){if(!G.S||!QUICK.includes(raw))return false;const now=Date
   if(G.mode==='bot'||G.mode==='boss')setTimeout(()=>recvChat(BOT_REPLIES[Math.floor(Math.random()*BOT_REPLIES.length)],1),1100+Math.random()*1200);
   return true}
 /* only preset phrases are shown */
-function recvChat(text,p){if(!G.S||!QUICK.includes(text))return null;p=p|0;const O=G.S.players[p];if(!O||p===myIdx())return null;
+function recvChat(text,p,ty){if(!G.S)return null;if(ty){if(!typedOn())return null;text=typedCheck(typeof text==='string'?text:'');if(!text)return null}else if(!QUICK.includes(text))return null;p=p|0;const O=G.S.players[p];if(!O||p===myIdx())return null;
   const r=checkText(typeof text==='string'?text.slice(0,80):'');if(!r.ok)return null;
   addMsg('them',O.name,r.text);sfx.chat();
   const bub=document.querySelector('.obox[data-p="'+p+'"] .obub');
@@ -1123,7 +1155,17 @@ function recvChat(text,p){if(!G.S||!QUICK.includes(text))return null;p=p|0;const
 QUICK.forEach(q=>{const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>sendChat(q);$('quick').appendChild(b)});
 $('chatBtn').onclick=()=>{sfx.tap();$('chatPanel').classList.add('on');$('chatDot').classList.remove('on');const l=$('chatLog');l.scrollTop=l.scrollHeight};
 $('chatClose').onclick=()=>{sfx.tap();$('chatPanel').classList.remove('on');try{$('chatIn').blur()}catch(e){}};
-$('chatForm').addEventListener('submit',e=>{e.preventDefault()}); // free typing is turned off for kids
+$('chatForm').addEventListener('submit',e=>{e.preventDefault();if(sendTyped($('chatIn').value))$('chatIn').value=''});
+/* keyboard: while typing on a small screen the panel shrinks to just the text row, sitting on top of the keyboard,
+   so the table (pile + other players) stays visible. Phrases and stickers come back when the keyboard closes. */
+(function(){const P=$('chatPanel'),I=$('chatIn'),vv=window.visualViewport;
+  function kbH(){if(typeof window.__kbTest==='number')return window.__kbTest;return vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0}
+  function place(){const f=document.activeElement===I&&P.classList.contains('typed'),k=f?kbH():0,room=(vv?vv.height:innerHeight)-(window.__kbTest||0);
+    const kbm=f&&(k>40||room<620);P.classList.toggle('kb',kbm);P.style.bottom=f&&k>0?(k+6)+'px':'';if(f&&vv&&vv.offsetTop>0)window.scrollTo(0,0);
+    const A=$('app');A.style.transform='';if(kbm&&getComputedStyle(A).display!=='none'){const top=P.getBoundingClientRect().top,tb=$('table').getBoundingClientRect().bottom; // shrink the board to fit above the text row
+      const sc=Math.max(.4,Math.min(1,(top-8)/tb));if(sc<1){A.style.transformOrigin='top center';A.style.transform='scale('+sc.toFixed(3)+')'}}}
+  window.placeChat=place;I.addEventListener('focus',()=>{place();setTimeout(place,250)});I.addEventListener('blur',()=>setTimeout(place,50));
+  if(vv){vv.addEventListener('resize',place);vv.addEventListener('scroll',place)}})();
 
 /* ---------- PICTURE STICKERS IN CHAT ---------- */
 const CSTK=[['cs_paw','Great job!'],['cs_heart','Love it!'],['cs_laugh','Hehe!'],['cs_party','Party!'],['cs_clover','Good luck!'],['cs_wow','Wow!']];
@@ -1174,7 +1216,7 @@ $('rematchBtn').onclick=()=>{sfx.tap();$('winOv').classList.remove('on');act({t:
 $('winMenu').onclick=()=>{$('winOv').classList.remove('on');toMenu()};
 function ask(text,yes,onYes,onNo,noText){$('askText').textContent=text;$('askYes').textContent=yes||'YES';$('askNo').textContent=noText||'NO';$('askNo').style.display=onYes?'':'none';$('askYes').onclick=()=>{$('askOv').classList.remove('on');onYes&&onYes()};$('askNo').onclick=()=>{$('askOv').classList.remove('on');onNo&&onNo()};$('askOv').classList.add('on')}
 $('menuBtn').onclick=()=>{if(!G.S||G.S.winner!==null)toMenu();else ask('Leave this game?','YES',toMenu)};
-function toMenu(){clearTimeout(G.botT);G.tut=null;G.resuming=false;G.rejoin=null;clearInterval(G.hb);G.hostLost=false;try{G.conn&&G.conn.close()}catch(e){}(G.conns||[]).forEach(s=>{try{s.conn.close()}catch(e){}});G.conns=[];G.lobby=[];G.inSetup=false;try{G.peer&&G.peer.destroy()}catch(e){}G.conn=null;G.peer=null;G.S=null;$('netBar').classList.remove('on');['colorOv','trevorOv','coverOv','winOv','chatPanel','askOv','mysOv','reactPop','shoutBtn','machOv','coach'].forEach(i=>$(i)&&$(i).classList.remove('on'));trevEv=null;show('sTitle');refreshTitle()}
+function toMenu(){clearTimeout(G.botT);G.typed=false;clearTimeout(G.typedT);G.typedSeq++;G.tut=null;G.resuming=false;G.rejoin=null;clearInterval(G.hb);G.hostLost=false;try{G.conn&&G.conn.close()}catch(e){}(G.conns||[]).forEach(s=>{try{s.conn.close()}catch(e){}});G.conns=[];G.lobby=[];G.inSetup=false;try{G.peer&&G.peer.destroy()}catch(e){}G.conn=null;G.peer=null;G.S=null;$('netBar').classList.remove('on');['colorOv','trevorOv','coverOv','winOv','chatPanel','askOv','mysOv','reactPop','shoutBtn','machOv','coach'].forEach(i=>$(i)&&$(i).classList.remove('on'));trevEv=null;show('sTitle');refreshTitle()}
 /* ---------- SAVED FRIENDS (up to 4) + "PLAYING NOW" ---------- */
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -1357,7 +1399,7 @@ function scoreLine(names){const s=scores();return names.map(n=>safeName(n)).filt
 
 /* ---------- GROWN-UPS CORNER ---------- */
 holdGate($('grownBtn'),()=>{sfx.tap();renderGrown();show('sGrown')});
-function renderGrown(){const r=lsGet('cb_room');
+function renderGrown(){const r=lsGet('cb_room');{const b=$('gTyped'),v=typedPref();b.textContent=v?'ON':'OFF';b.classList.toggle('g',v);b.classList.toggle('w',!v)}
   $('gMyCode').textContent=r&&/^[A-Z]{6}$/.test(r)?'Code: '+r:'No game link yet. Tap PLAY ONLINE, then OPEN MY GAME to make one.';
   $('gMyLink').textContent=r?inviteLink(r):'';$('gCopy').style.display=r?'':'none';$('gRestore').value='';
   const box=$('gFriends');box.innerHTML='';const fr=friends();
@@ -1366,6 +1408,7 @@ function renderGrown(){const r=lsGet('cb_room');
     const x=document.createElement('button');x.className='btn w';x.style.cssText='font-size:9px;padding:6px 8px;margin:0';x.textContent='REMOVE';
     x.onclick=()=>ask('Remove '+safeName(f.host,'this friend')+' from the title screen?','REMOVE',()=>{removeFriend(f.code);renderGrown()},null,'NO');d.append(s,x);box.appendChild(d)});
   const s=scores(),names=Object.keys(s);$('gScore').textContent=names.length?scoreLine(names):'No games finished yet.'}
+$('gTyped').onclick=()=>{setFlag('cb_typed',!typedPref());PASS.v=null;sfx.tap();renderGrown();if(G.mode==='online'&&G.isHost)typedRecheck();else{chatUI();if(G.mode==='online'&&G.conn&&G.conn.open){if(typedPref())sendPass(G.conn);else try{G.conn.send({t:'pass',pass:''})}catch(e){}}}};
 $('gCopy').onclick=()=>{const r=lsGet('cb_room');if(!r)return;try{navigator.clipboard.writeText(inviteLink(r)).then(()=>toast('Link copied!'),()=>toast('Copy the link above'))}catch(e){toast('Copy the link above')}};
 $('gRestore').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'')});
 $('gRestoreGo').onclick=()=>{const c=$('gRestore').value.trim().toUpperCase();if(!/^[A-Z]{6}$/.test(c)){toast('Type all 6 letters');sfx.bad();return}
@@ -1491,8 +1534,8 @@ function renderLobby(){const n=G.lobby.length;playerRow($('lobbyList'),G.lobby);
   $('waitMsg').textContent=n<2?'Waiting for friends to join':n+' players are here! Waiting for more';
   $('waitSub').textContent=n<2?'Up to 4 players. Keep this screen open!':(n<MAXP?'Tap START when ready! Friends can still join later (up to 4).':'');
   const b=$('startBtn');b.style.display=n>=2?'':'none';b.textContent='START GAME! ('+n+' players)'}
-function lobbyChanged(){renderLobby();broadcast({t:'lobby',players:G.lobby})}
-function hostStart(){if(G.S||G.lobby.length<2)return;startGame(prepGame(newGame(G.lobby)));after()}
+function lobbyChanged(){renderLobby();broadcast({t:'lobby',players:G.lobby});typedRecheck()}
+function hostStart(){if(G.S||G.lobby.length<2)return;startGame(prepGame(newGame(G.lobby)));after();typedRecheck()}
 $('startBtn').onclick=()=>{sfx.tap();hostStart()};
 holdGate($('newLink'),newLinkAsk);
 function newLinkAsk(){sfx.tap();ask('Make a new game link? Your old link and code will stop working. Friends will need the new one.','YES, NEW LINK',()=>{if(G.S)return;const old=G.peer;G.peer=null;try{old&&old.destroy()}catch(e){}(G.conns||[]).forEach(s=>{try{s.conn.close()}catch(e){}});myRoom(true);openHost(G.host);toast('New link made!')},null,'NO')}
@@ -1529,15 +1572,16 @@ function openHost(host,tries,keep){
       else if(m.t==='act'&&G.S&&slot.p>=0&&m.a&&typeof m.a==='object')doAct(slot.p,m.a)
       else if(m.t==='stk'&&G.S&&slot.p>=0){const now=Date.now();if(now-(slot.ls||0)<1200)return;slot.ls=now;const i=m.i|0;showStk(slot.p,i);broadcast({t:'stk',i,p:slot.p},slot)}
       else if(m.t==='react'&&G.S&&slot.p>=0){const now=Date.now();if(now-(slot.lr||0)<1000)return;slot.lr=now;const e=m.e|0;showReact(slot.p,e);broadcast({t:'react',e,p:slot.p},slot)}
-      else if(m.t==='chat'&&G.S&&slot.p>=0){const txt=recvChat(m.text,slot.p);if(txt)broadcast({t:'chat',text:txt,p:slot.p},slot)}});
+      else if(m.t==='chat'&&G.S&&slot.p>=0){const ty=m.ty&&slot.pass?1:0;const txt=recvChat(m.text,slot.p,ty);if(txt)broadcast(ty?{t:'chat',text:txt,p:slot.p,ty:1}:{t:'chat',text:txt,p:slot.p},slot)}
+      else if(m.t==='pass'&&slot.p>=0&&typeof m.pass==='string'&&m.pass.length<700){slot.pass=m.pass;typedRecheck()}});
     conn.on('close',()=>{if(G.peer===peer)dropSlot(slot)})});
   peer.on('disconnected',()=>{setTimeout(()=>{if(G.peer===peer&&!peer.destroyed)try{peer.reconnect()}catch(e){}},1000)});
   clearInterval(G.hb);G.hb=setInterval(()=>{if(G.peer!==peer){clearInterval(G.hb);return}const now=Date.now();
     G.conns.slice().forEach(s=>{if(s.p<0)return;try{s.conn.open&&s.conn.send({t:'ping'})}catch(e){}const gone=now-s.last>15000;
       if(!G.S){if(gone){try{s.conn.close()}catch(e){}dropSlot(s)}return}
       const L=G.S.players[s.p];if(!L)return;
-      if(gone&&!L.bot){L.bot=true;s.away=true;flashNote(L.name+' left the game. Robo-Buddy will play for them!');broadcast({t:'left',p:s.p});after()}
-      else if(!gone&&s.away&&L.bot){L.bot=false;s.away=false;flashNote(L.name+' is back!');broadcast({t:'back',p:s.p});after()}})},3000)}
+      if(gone&&!L.bot){L.bot=true;s.away=true;flashNote(L.name+' left the game. Robo-Buddy will play for them!');broadcast({t:'left',p:s.p});after();typedRecheck()}
+      else if(!gone&&s.away&&L.bot){L.bot=false;s.away=false;flashNote(L.name+' is back!');broadcast({t:'back',p:s.p});after();typedRecheck()}})},3000)}
 function freeSeat(i){const P=G.S.players[i];return!!P&&P.bot&&!G.conns.some(s=>s.p===i&&!s.away)}
 function seatOpen(){if(!G.S)return G.lobby.length<MAXP;return G.S.players.length<MAXP||G.S.players.some((P,i)=>freeSeat(i))}
 function takenAnimals(){if(!G.S)return G.lobby.map(x=>x.animal);return G.S.players.filter((P,i)=>!freeSeat(i)).map(P=>P.animal)}
@@ -1547,11 +1591,11 @@ function lateJoin(slot,g){const S=G.S;let i=S.players.findIndex((P,k)=>P.animal=
   else if(S.players.length<MAXP){S.players.push({name:g.name,animal:g.animal,bot:false,hat:g.hat,back:g.back,hand:drawN(S,7)});i=S.players.length-1}
   else{slot.conn.send({t:'full'});return}
   slot.p=i;slot.away=false;slot.last=Date.now();slot.conn.send({t:'welcome',p:i,inGame:true});
-  after();flashNote(g.name+' joined the game!');broadcast({t:'joined',p:i},slot);sfx.turn()}
+  after();flashNote(g.name+' joined the game!');broadcast({t:'joined',p:i},slot);sfx.turn();typedRecheck()}
 function flashNote(t){netBar(t);clearTimeout(G.noteT);G.noteT=setTimeout(()=>netBar(''),5000)}
 function dropSlot(slot){if(slot.dropped)return;slot.dropped=true;G.conns=G.conns.filter(s=>s!==slot);if(slot.p<0)return;
   if(!G.S){G.lobby.splice(slot.p,1);G.conns.forEach(s=>{if(s.p>slot.p){s.p--;try{s.conn.send({t:'welcome',p:s.p})}catch(e){}}});lobbyChanged()}
-  else{const L=G.S.players[slot.p];if(L&&!L.bot){L.bot=true;flashNote(L.name+' left the game. Robo-Buddy will play for them!');broadcast({t:'left',p:slot.p});after()}}}
+  else{const L=G.S.players[slot.p];if(L&&!L.bot){L.bot=true;flashNote(L.name+' left the game. Robo-Buddy will play for them!');broadcast({t:'left',p:slot.p});after()}typedRecheck()}}
 $('joinBtn').onclick=()=>{sfx.tap();$('codeIn').value='';$('joinErr').textContent='';show('sJoin');setTimeout(()=>{try{$('codeIn').focus()}catch(e){}},50)};
 $('codeIn').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');$('joinErr').textContent=''});
 function renderWait(L){L=L||[];playerRow($('waitList'),L);$('waitHost').textContent=L[0]?safeName(L[0].name,'your friend'):'your friend'}
@@ -1574,11 +1618,12 @@ function joinGame(code,auto,quick,resume){
           if(!G.inSetup&&G.quickJoin&&quickProf()&&!tk.includes(quickProf().animal)){G.inSetup=true;const q=quickProf();$('joinErr').textContent='Joining...';conn.send(wireOut({t:'join',back:myBackSync(),name:q.name,animal:q.animal,hat:myHat()}))}
           else if(!G.inSetup){G.inSetup=true;setup(safeName(L[0]&&L[0].name,'Your friend')+(m.inGame?"'s game is going! Jump in! Who are you?":' is waiting! Who are you?'),tk,p=>{conn.send(wireOut({t:'join',back:myBackSync(),name:p.name,animal:p.animal,hat:p.hat}))})}
           else markTaken(tk)}}
-      else if(m.t==='welcome'){if(G.resuming){G.resuming=false;G.hostLost=false;flashNote(pup()+': Back in the game! Woof!')}G.me=m.p|0;saveFriend(code,safeName(G.lobbyView[0]&&G.lobbyView[0].name,'Friend'));G.inSetup=false;if(!G.S&&!m.inGame)show('sWait');renderWait(G.lobbyView)}
+      else if(m.t==='welcome'){sendPass(conn);if(G.resuming){G.resuming=false;G.hostLost=false;flashNote(pup()+': Back in the game! Woof!')}G.me=m.p|0;saveFriend(code,safeName(G.lobbyView[0]&&G.lobbyView[0].name,'Friend'));G.inSetup=false;if(!G.S&&!m.inGame)show('sWait');renderWait(G.lobbyView)}
       else if(m.t==='taken'){const tk2=Array.isArray(m.taken)?m.taken:[];if(G.resuming){setTimeout(()=>{if(G.resuming&&G.peer===peer)resumeOnline(true)},4000)}else if(!$('sSetup').classList.contains('on')){G.quickJoin=false;setup('That animal is taken! Pick another one:',tk2,p=>{conn.send(wireOut({t:'join',back:myBackSync(),name:p.name,animal:p.animal,hat:p.hat}))})}else{$('setupErr').textContent='That animal is taken! Pick another.';markTaken(tk2)}}
       else if(m.t==='full'){G.gotFull=true;$('joinErr').textContent='That game is full (4 players).';show('sJoin')}
       else if(m.t==='state'&&m.s&&G.me>=0){const first=!G.S;G.S=m.s;const Pm=m.s.players&&m.s.players[G.me];if(Pm)G.rejoin={code,name:Pm.name,animal:Pm.animal,hat:Pm.hat||null};if(first){G.viewer=null;show(null);prepChat()}render()}
-      else if(m.t==='chat'&&G.S)recvChat(m.text,m.p)
+      else if(m.t==='typed'){G.typed=!!m.on;chatUI()}
+      else if(m.t==='chat'&&G.S)recvChat(m.text,m.p,m.ty)
       else if(m.t==='react'&&G.S){if((m.p|0)!==G.me)showReact(m.p,m.e)}
       else if(m.t==='stk'&&G.S){if((m.p|0)!==G.me)showStk(m.p,m.i)}
       else if(m.t==='left'&&G.S){const L=G.S.players[m.p|0];if(L)flashNote(L.name+' left the game. Robo-Buddy will play for them!')}
