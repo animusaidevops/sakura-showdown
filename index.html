@@ -149,7 +149,7 @@ input.code{font-family:var(--font-pixel);font-size:30px;letter-spacing:10px;widt
 #reactBtn{margin:0;font-size:22px;padding:6px 10px;flex:none;font-family:sans-serif}
 #reactPop{position:fixed;z-index:57;display:none;gap:6px;padding:8px;background:#fff;box-shadow:var(--panel-shadow)}
 #reactPop.on{display:flex}
-#reactPop button{font-size:34px;line-height:1;border:0;background:var(--me2);padding:6px 8px;cursor:pointer}
+#reactPop button{font-size:34px;line-height:1;border:0;background:var(--me2);padding:6px 8px;cursor:pointer}#reactPop{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 12px);box-sizing:border-box}@media (max-width:430px){#reactPop button{font-size:28px;padding:5px 6px}}
 #mysBtn{margin:12px 0 0;font-size:11px;padding:10px 12px;background:conic-gradient(var(--mint) 0 25%,var(--lilac) 0 50%,var(--mint) 0 75%,var(--lilac) 0);animation:pulse .8s steps(2) infinite}
 #mysOv{background:rgba(59,47,74,.6);z-index:71}
 #mysBox{padding:22px 26px;text-align:center;max-width:min(600px,90vw);animation:popin .4s steps(4)}
@@ -859,6 +859,13 @@ function botRunner(){return G.mode==='bot'||G.mode==='boss'||(G.mode==='online'&
 const G={mode:null,S:null,me:0,viewer:null,isHost:true,peer:null,conn:null,setup:null,players:[],shown:{gid:null,play:0,fx:0,ev:0,win:false},hints:true,botT:null};
 const $=id=>document.getElementById(id);
 function show(id){if(id!=='sTitle'&&typeof stopProbe==='function')stopProbe();document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('app').style.display=id?'none':'flex';$('menuBtn').style.display=id?'none':'block'}
+/* LAST CARD! never covers the reactions / chat buttons: lift it just above them when they would overlap (any screen size) */
+function placeShout(){const b=$('shoutBtn');if(!b)return;b.style.bottom='';if(!b.classList.contains('on')||document.body.matches(':has(#coverOv.on)'))return;
+  const vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden',hit=(a,c)=>a.left<c.right&&a.right>c.left&&a.top<c.bottom&&a.bottom>c.top;
+  const g=8+.1*b.offsetWidth,q0=b.getBoundingClientRect(),cx=(q0.left+q0.right)/2,cy=(q0.top+q0.bottom)/2,w=b.offsetWidth/2+g,h=b.offsetHeight/2+g; // room for the pulse (scale 1.12 + tilt)
+  const r={left:cx-w,right:cx+w,top:cy-h,bottom:cy+h};let top=Infinity;for(const id of ['reactBtn','chatBtn']){const e=$(id);if(!vis(e))continue;const q=e.getBoundingClientRect();if(hit(r,q))top=Math.min(top,q.top)}
+  if(top<Infinity)b.style.bottom=Math.max(0,innerHeight-top+g)+'px'}
+addEventListener('resize',()=>placeShout());
 function startGame(S){G.S=S;G.viewer=null;show(null);prepChat();render()}
 function act(a){
   if(G.mode==='online'&&!G.isHost){if(G.conn&&G.conn.open)G.conn.send({t:'act',a});return}
@@ -939,7 +946,7 @@ function render(){
   if(S.event&&S.event.seq>G.shown.ev){G.shown.ev=S.event.seq;showTrevor(S.event)}
   $('mysBtn').style.display=(myTurn&&S.mystery&&S.mystery.p===me)?'':'none';
   if(S.mys&&S.mys.seq>(G.shown.mys||0)){G.shown.mys=S.mys.seq;showMys(S.mys)}
-  const shOn=!!(S.shout&&!S.shout.done&&S.winner===null&&S.players[S.shout.p]&&(G.mode==='pass'?!S.players[S.shout.p].bot:S.shout.p===me));$('shoutBtn').classList.toggle('on',shOn);
+  const shOn=!!(S.shout&&!S.shout.done&&S.winner===null&&S.players[S.shout.p]&&(G.mode==='pass'?!S.players[S.shout.p].bot:S.shout.p===me));$('shoutBtn').classList.toggle('on',shOn);if(shOn)placeShout();
   if(S.shoutFx&&S.shoutFx.seq>(G.shown.sh||0)){G.shown.sh=S.shoutFx.seq;fxText('LAST CARD!');sfx.zap()}
   if(S.notice&&S.notice.seq>(G.shown.nt||0)){G.shown.nt=S.notice.seq;setTimeout(()=>toast(S.notice.text),400)}
   // pass & play cover
@@ -1025,7 +1032,7 @@ const REACTS=['\u{1F44D}','\u{1F602}','\u{1F631}','\u{1F60D}','\u{1F389}','\u{1F
 G.lastReact=0;
 REACTS.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.textContent=r;b.onclick=()=>{$('reactPop').classList.remove('on');sendReact(i)};$('reactPop').appendChild(b)});
 $('reactBtn').onclick=e=>{e.stopPropagation();sfx.tap();const pop=$('reactPop');if(pop.classList.toggle('on')){const r=$('reactBtn').getBoundingClientRect();
-  pop.style.right=Math.max(6,innerWidth-r.right)+'px';pop.style.bottom=(innerHeight-r.top+12)+'px'}};
+  pop.style.right=Math.max(6,Math.min(innerWidth-r.right,innerWidth-pop.offsetWidth-6))+'px';pop.style.bottom=(innerHeight-r.top+12)+'px'}}; // always fully on screen
 document.addEventListener('pointerdown',e=>{const pop=$('reactPop');if(pop.classList.contains('on')&&!pop.contains(e.target)&&e.target!==$('reactBtn'))pop.classList.remove('on')});
 function sendReact(i){if(!G.S)return;const now=Date.now();if(now-G.lastReact<1200)return;G.lastReact=now;const me=myIdx();showReact(me,i);
   if(G.mode==='online'){if(G.isHost)broadcast({t:'react',e:i,p:G.me});else if(G.conn&&G.conn.open)G.conn.send({t:'react',e:i})}
