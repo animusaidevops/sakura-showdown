@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "V989R7YX8N.net.animusai.deckstorm",
+        "appIDs": ["V989R7YX8N.net.animusai.deckstorm"],
+        "paths": ["/join/*", "/play/*"],
+        "components": [
+          { "/": "/join/*", "comment": "family invite links" },
+          { "/": "/play/*", "comment": "game links" }
+        ]
+      }
+    ]
+  }
+}

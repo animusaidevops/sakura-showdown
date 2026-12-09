@@ -30,6 +30,8 @@ small{color:#6b5f7a}
 <li><b>A push subscription for each device that turned on invites.</b> This is a random address from Apple, Google or Mozilla that lets us send the "Grace wants to play Sakura!" notification. It does not contain your name, phone number or contacts.</li>
 <li><b>For the iPhone/iPad app instead of a web push subscription:</b> an Apple device token (a random address Apple gives the app for notifications), whether it is a test or App Store build, the app's id (for example net.animusai.deckstorm) and the game's name for the notification text. It does not contain your name, phone number, contacts or Apple ID. Turning off notifications or deleting the app stops it working; it is deleted from our server when Apple reports it is no longer valid or after 60 days unused.</li>
 <li><b>A secret device key</b>, stored scrambled (hashed), so only your devices can use your family.</li>
+<li><b>Invite links</b> ("Invite family" &gt; Someone new): a scrambled (hashed) copy of the random link code, which family device made it, the game room letters, how many devices used it (at most 5) and when it expires (7 days). Deleted a day after they expire. Links are sent only with your phone's own share sheet; the game never reads your contacts.</li>
+<li><b>Waiting for a grown-up</b>: a device that joins from an invite link is marked "waiting" until a grown-up's device approves it with one tap. A waiting device can play the game it was invited to, but gets no other invites. If nobody approves it within 14 days, it is removed automatically; "Deny" removes it right away.</li>
 <li><b>Timestamps</b>: when the family and devices were added, when each device was last used, and when each invite was sent (to enforce "1 invite a minute, 20 a day").</li>
 <li><b>Recent invites</b>: who invited whom and the game room letters. Kept for 7 days, then deleted. Quiet-hours invites are only shown inside the game, for 15 minutes.</li>
 <li><b>Quiet hours</b> chosen by the parent, and the time zone they apply to (for example "America/Chicago").</li>
@@ -63,6 +65,7 @@ small{color:#6b5f7a}
 <li><b>Another device:</b> REMOVE next to its name (needs the parent PIN).</li>
 <li><b>The whole family:</b> remove every device. When the last one is removed, the family and all its invites, take-turns games and trophy counts are deleted.</li>
 <li>Unused push subscriptions are deleted automatically after 60 days.</li>
+<li>Invite links are deleted a day after they expire, and devices still waiting for a grown-up after 14 days are removed.</li>
 <li>Turning off notifications in iPhone/iPad Settings stops invites immediately.</li>
 </ul>
 

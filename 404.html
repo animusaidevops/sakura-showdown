@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sakura Showdown</title>
+<!-- One page for every link GitHub Pages has no file for:
+     /join/<token>  family invite link (the app opens it directly via Universal Links; this page is for everyone else)
+     /play/<ROOM>   a game link
+     anything else  a friendly "not found".
+     No typing anywhere, nothing loaded from other sites, no tracking. -->
+<style>
+html,body{margin:0;min-height:100%;background:#fbe4ee;color:#3b2f4a;font:20px/1.35 ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;box-sizing:border-box;
+  background:radial-gradient(circle at 20% 15%,#ffd1e3 0 12%,transparent 13%),radial-gradient(circle at 85% 80%,#ffd1e3 0 10%,transparent 11%),#fbe4ee}
+.card{background:#fdf8f4;border:6px solid #3b2f4a;box-shadow:0 0 0 4px #e8a0bf,8px 8px 0 4px rgba(59,47,74,.35);padding:24px 22px;max-width:520px;width:100%;text-align:center}
+h1{font-size:28px;margin:6px 0 4px}.flower{font-size:56px;line-height:1}
+p{margin:8px 0 18px}
+.btn{display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:20px 16px;min-height:72px;border:5px solid #3b2f4a;font:700 24px/1.2 inherit;
+  color:#3b2f4a;text-decoration:none;cursor:pointer;box-shadow:inset -5px -6px 0 rgba(0,0,0,.14);border-radius:0}
+.btn.y{background:#ffe27a}.btn.p{background:#e4c6f5}.btn small{display:block;font-size:16px;font-weight:400;margin-top:4px}
+.btn:active{transform:translateY(3px)}
+#msg{font-size:19px;min-height:1em}
+</style></head>
+<body><div class="card" id="card">
+  <div class="flower">&#x1F338;</div>
+  <h1 id="title">Sakura Showdown</h1>
+  <p id="lead">Loading your invite...</p>
+  <div id="btns"></div>
+  <div id="msg"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var GAME = 'Sakura Showdown';
+  // "Get the app": the TestFlight public link while the app is in testing, the App Store page after release
+  var APP_URL = 'https://apps.apple.com/app/id6843883902';
+  var API = 'https://card-blaster-invites.card-blaster-invites.workers.dev';
+  try { if (/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname) && localStorage.getItem('cb_api')) API = localStorage.getItem('cb_api') } catch (e) {}
+  var path = location.pathname, m = path.match(/^(.*?)\/(join|play)\/([A-Za-z0-9]+)\/?$/);
+  var home = (m ? m[1] : path.replace(/\/[^/]*$/, '')) + '/';
+  var $ = function (id) { return document.getElementById(id) };
+  function btn(cls, href, html) { var a = document.createElement('a'); a.className = 'btn ' + cls; a.href = href; a.innerHTML = html; $('btns').appendChild(a); return a }
+  function sorry(title, text) { $('title').textContent = title; $('lead').textContent = text; btn('y', home, '&#x25B6; PLAY ' + GAME.toUpperCase()) }
+  if (!m) { document.title = 'Not found'; sorry('Oops! Page not found', 'Let’s go play instead!'); return }
+  if (m[2] === 'play') {
+    if (!/^[A-Za-z]{4,6}$/.test(m[3])) { sorry('Hmm, that game link did not work', 'Ask for a new link!'); return }
+    location.replace(home + '#join-' + m[3].toUpperCase()); return;
+  }
+  var token = m[3];
+  if (!/^[A-Za-z0-9]{20,40}$/.test(token)) { sorry('Hmm, that invite did not work', 'Ask for a new invite link!'); return }
+  var play = function (who) {
+    $('title').textContent = who ? who + ' invited you!' : 'You’re invited!';
+    $('lead').textContent = 'Come play ' + GAME + ' together. No typing, just tap!';
+    btn('y', home + '?join=' + token, '&#x25B6; PLAY NOW IN YOUR BROWSER<small>starts right away</small>');
+    btn('p', APP_URL, '&#x1F4F1; GET THE APP<small>for iPhone and iPad</small>');
+  };
+  fetch(API + '/api/link?t=' + encodeURIComponent(token)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j } }) }).then(function (x) {
+    if (x.ok) { play(String(x.j.from || '').slice(0, 12)); return }
+    var e = x.j && x.j.error;
+    if (e === 'link_expired') sorry('This invite is too old \u{1F338}', 'Invites last 7 days. Ask for a new one!');
+    else if (e === 'link_used_up') sorry('This invite is all used up \u{1F338}', 'Each invite works on 5 devices. Ask for a new one!');
+    else if (e === 'slow_down') play('');
+    else sorry('Hmm, that invite did not work', 'Ask for a new invite link!');
+  }).catch(function () { play('') }); // offline or server busy: the game itself will check the link again
+})();
+</script>
+</body></html>
