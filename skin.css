@@ -17,9 +17,9 @@
 .kit-lacquer{border-style:solid;border-width:calc(4*var(--ap));border-image:url(ui/panel_lacquer.png) 4 fill / calc(4*var(--ap)) round;image-rendering:pixelated;background:none;color:#FFE27A}
 
 /* small sakura ornaments on the floating panels */
-#opp::after,#coach::after,.screen.artscene>.kit-orn{content:'';position:absolute;width:calc(13*var(--ap));height:calc(5*var(--ap));
+#coach::after,.screen.artscene>.kit-orn{content:'';position:absolute;width:calc(13*var(--ap));height:calc(5*var(--ap));
   background:url(ui/sprig.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
-#opp::after{left:calc(10*var(--ap));top:calc(-3*var(--ap))}
+/* no sprig on #opp: it sits at the screen's top edge, gets cut off and reads like tiny text */
 #coach::after{right:calc(12*var(--ap));top:calc(-3*var(--ap))}
 
 /* ---------- game: floating panels so the scene shows around them ---------- */
@@ -87,6 +87,8 @@ body.tut-on #helper{visibility:hidden}  /* one Biscuit at a time: the tip bar hi
 @media (orientation:portrait){.screen.artscene::after{background-image:var(--bgP)}}
 .screen.artscene::before{content:'';position:fixed;z-index:-1;left:50%;transform:translateX(-50%);
   top:calc(env(safe-area-inset-top) + 58px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(780px,calc(100vw - 16px))}
+/* the scrolling area is the inside of that panel, so long screens (My Stuff) never scroll over its border */
+@media (min-height:501px){.screen.artscene{top:calc(env(safe-area-inset-top) + 58px + 5*var(--ap));bottom:calc(env(safe-area-inset-bottom) + 8px + 5*var(--ap));padding-top:12px;padding-bottom:12px}}
 
 /* ---------- phones turned sideways ---------- */
 @media (max-height:500px) and (orientation:landscape){
@@ -104,7 +106,7 @@ body.tut-on #helper{visibility:hidden}  /* one Biscuit at a time: the tip bar hi
 }
 
 /* ---------- animal picker: 15 animals in a scrollable grid (every tile >=44pt) ---------- */
-.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;width:min(760px,94vw);max-height:min(58vh,520px);
+.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-auto-rows:max-content;gap:12px;width:min(760px,94vw);max-height:min(58vh,520px);
   overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 8px 12px;margin:10px auto}
 .ani{width:auto;min-height:44px}
 .ani span{font-size:20px}

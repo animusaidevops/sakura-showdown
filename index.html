@@ -97,6 +97,7 @@ input.code{font-family:var(--font-pixel);font-size:30px;letter-spacing:10px;widt
 #turnBanner{font-family:var(--font-pixel);font-size:clamp(12px,1.8vw,16px);text-align:center;width:clamp(150px,22vw,240px);line-height:1.6;z-index:1;padding:10px;background:#fff;box-shadow:var(--panel-shadow)}
 #turnBanner.mine{background:var(--sun);animation:pulse 1s steps(2) infinite}
 #pending{font-family:var(--font-pixel);font-size:12px;color:var(--rose);margin-top:12px;text-align:center;min-height:14px}
+#pending:not(:empty){color:#8e1240;background:#fff;padding:5px 8px;line-height:1.4;max-width:160px;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink)}
 #helper{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:8px 14px;background-color:var(--me1);border-top:8px solid var(--cloud)}
 #helper img{width:64px;height:64px;flex:none}
 #tip{flex:1;font-size:clamp(22px,2.6vw,28px);line-height:1;padding:10px 14px;background:#fff;box-shadow:0 -4px 0 0 var(--tipblue),0 4px 0 0 var(--tipblue),-4px 0 0 0 var(--tipblue),4px 0 0 0 var(--tipblue)}
@@ -728,7 +729,7 @@ function endTurn(S,next){
   if(!S.pending&&S.storm===next&&P[next]){S.storm=null;S.pending=1;note='THUNDER CLOUD! '+P[next].name+' must use the '+mach(S).name+'!'}
   if(note)S.notice={seq:++S.seq,text:note};
   S.turn=next;S.turns++;S.mystery=null;if(S.winner===null&&S.turns-S.lastEv>=3&&Math.random()<.22)trevor(S);
-  if(S.winner===null&&S.boss!=null&&S.turn===S.boss&&S.lastEv!==S.turns&&Math.random()<.35)trevor(S);
+  if(S.winner===null&&S.boss!=null&&S.turn===S.boss&&S.turns-S.lastEv>=3&&Math.random()<.3)trevor(S); // boss tricks: at most every 3rd turn (was nearly every round)
   if(S.winner===null&&S.turn!==S.boss&&!offerDaily(S)){const silly=S.level==='silly';
     if((silly||S.lastEv!==S.turns)&&S.turns-(S.lastMys||0)>=(silly?1:3)&&(silly||Math.random()<.2)){S.mystery={p:S.turn,seq:++S.seq};S.lastMys=S.turns}}}
 /* the game's 'now' (a dev-only override can pretend another date; release builds strip it) */
@@ -961,7 +962,7 @@ function tip(S,me){
   if(S.shout&&!S.shout.done&&S.shout.p===me)return 'QUICK! Tap LAST CARD! You only have 1 card left!';
   if(S.turn!==me){const idle=['Watch out for Trevor... he is sneaky!','Wait for '+cur.name+' to play. Paws crossed!','I love card games! Wag wag!','Hmm, what will '+cur.name+' do?'];return idle[S.turns%idle.length]}
   if(S.mystery&&S.mystery.p===me)return 'Ooh! A MYSTERY BOX! Tap it for a BOON or a DOOM! Hehe!';
-  if(S.pending)return 'Uh oh! '+mach(S).verb+' You have to use the '+mach(S).name+' '+S.pending+' times!';
+  if(S.pending)return 'Uh oh! '+mach(S).verb+' You have to use the '+mach(S).name+' '+(S.pending===1?'1 time':S.pending+' times')+'!';
   const ok=P.hand.filter(c=>matches(S,c));
   if(!ok.length)return 'No match this time. '+mach(S).verb+' Tap the '+mach(S).name+'!';
   if(P.hand.length===2&&ok.length)return 'Only 2 cards! Play one and you are almost there!';
@@ -1502,7 +1503,7 @@ function setup(title,taken,cb,pre){$('setupTitle').textContent=title;$('nameIn')
   const box=$('animals');box.innerHTML='';taken=taken||[];
   ANIMALS.forEach(a=>{const d=document.createElement('div');d.className='ani'+(a.grown?' grown':'')+(taken.includes(a.id)?' taken':'');d.dataset.id=a.id;
     const im=document.createElement('img');im.className='spr';im.src=sprite(a.id);const s=document.createElement('span');s.textContent=a.name;d.append(im,s);
-    d.onclick=()=>{sfx.tap();selAnimal=a.id;box.querySelectorAll('.ani').forEach(x=>x.classList.remove('sel'));d.classList.add('sel')};box.appendChild(d);
+    d.onclick=()=>{sfx.tap();selAnimal=a.id;const ni=$('nameIn'),cur=ni.value.trim();if(!cur||ANIMALS.some(x=>x.name.slice(0,12)===cur))ni.value=a.name.slice(0,12);box.querySelectorAll('.ani').forEach(x=>x.classList.remove('sel'));d.classList.add('sel')};box.appendChild(d);
     if(prof&&prof.animal===a.id&&!taken.includes(a.id)){selAnimal=a.id;d.classList.add('sel')}});
   show('sSetup');setTimeout(()=>{try{$('nameIn').focus()}catch(e){}},50)}
 function markTaken(list){$('animals').querySelectorAll('.ani').forEach(d=>{const t=list.includes(d.dataset.id);d.classList.toggle('taken',t);if(t&&selAnimal===d.dataset.id){selAnimal=null;d.classList.remove('sel')}})}
