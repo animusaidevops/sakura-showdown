@@ -147,9 +147,9 @@
   }
   { const UE = ['pointerdown', 'touchend', 'keydown'], first = () => { UE.forEach(x => window.removeEventListener(x, first, true)); unlockAudio() }; UE.forEach(e => window.addEventListener(e, first, true)) }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (_) {}
-  function playClips(files) {
+  function playClips(files, onDone) { // onDone: called once the last clip has finished (not when interrupted)
     const seq = ++playSeq; let i = 0; const a = va(); if (!a) return false;
-    const next = () => { if (seq !== playSeq || i >= files.length) { if (seq === playSeq) playing = null; return }
+    const next = () => { if (seq !== playSeq || i >= files.length) { if (seq === playSeq) { playing = null; if (onDone) onDone() } return }
       let done = false; const fin = () => { if (!done && seq === playSeq) { done = true; next() } }; // each clip advances once (ended / error / refused)
       a.onended = fin; a.onerror = fin; a.muted = false; a.src = 'voice/' + files[i++]; playing = a; const pr = a.play(); if (pr && pr.catch) pr.catch(fin) };
     next(); return true;
@@ -202,7 +202,10 @@
     return _act(a) };
   const _toast = window.toast; window.toast = function (t) { _toast(t); sayFixed(t) };
   const _trev = window.showTrevor; window.showTrevor = function (ev) { _trev(ev); if (!speakOn() || !ev) return; hush();
-    const go = () => { const c = tclip(trevLine(ev)); return c ? playClips([c]) : sayNow(cleanT('Trevor says: ' + ev.text)) };
+    // his bubble stays up until his clip has finished (at least the usual 3.2 s; 6 s at most if the clip never reports back)
+    const shown = Date.now(), closeAfter = () => { clearTimeout(trevT); trevT = setTimeout(closeTrevor, Math.max(0, 3200 - (Date.now() - shown)) + 250) };
+    const go = () => { const c = tclip(trevLine(ev)); if (!c) return sayNow(cleanT('Trevor says: ' + ev.text));
+      clearTimeout(trevT); trevT = setTimeout(closeTrevor, 6000); return playClips([c], closeAfter) };
     if (!VIDX) { voiceIndex().then(go); return } go() };
   const _mys = window.showMys; window.showMys = function (ev) { _mys(ev); if (ev) sayN(mysSay(ev)) };
   const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) { if (speakOn() && clip(s[1])) sayParts([s[1]]); else say('A sticker for you!') } };
