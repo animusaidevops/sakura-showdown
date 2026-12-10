@@ -98,6 +98,7 @@ input.code{font-family:var(--font-pixel);font-size:30px;letter-spacing:10px;widt
 #turnBanner.mine{background:var(--sun);animation:pulse 1s steps(2) infinite}
 #pending{font-family:var(--font-pixel);font-size:12px;color:var(--rose);margin-top:12px;text-align:center;min-height:14px}
 #pending:not(:empty){color:#8e1240;background:#fff;padding:5px 8px;line-height:1.4;max-width:160px;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink)}
+@media (max-width:420px){.tcol:has(>#pending){position:relative}#pending:not(:empty){position:absolute;top:26px;right:-8px;margin:0;padding:2px 5px;font-size:12px;line-height:1.2;max-width:none;min-height:0;z-index:2}}
 #helper{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:8px 14px;background-color:var(--me1);border-top:8px solid var(--cloud)}
 #helper img{width:64px;height:64px;flex:none}
 #tip{flex:1;font-size:clamp(22px,2.6vw,28px);line-height:1;padding:10px 14px;background:#fff;box-shadow:0 -4px 0 0 var(--tipblue),0 4px 0 0 var(--tipblue),-4px 0 0 0 var(--tipblue),4px 0 0 0 var(--tipblue)}
@@ -933,7 +934,7 @@ function render(){
   const tb=$('turnBanner');tb.classList.toggle('mine',myTurn);
   tb.textContent=S.winner!==null?'GAME OVER':myTurn?'YOUR TURN!':(S.players[S.turn].name.toUpperCase()+"'S TURN...");
   const gc=$('gcode'),open=false;gc.style.display=open?'':'none';if(open)gc.textContent='JOIN CODE: '+G.code;
-  $('pending').textContent=S.pending?(S.players[S.turn].name.toUpperCase()+': '+mach(S).verb.toUpperCase().replace('!','')+' x'+S.pending+'!'):'';
+  $('pending').textContent=S.pending?(matchMedia('(max-width:420px)').matches?'x'+S.pending+'!':S.players[S.turn].name.toUpperCase()+': '+mach(S).verb.toUpperCase().replace('!','')+' x'+S.pending+'!'):''; // narrow phones: a small x2! badge on the machine (the long label pushed it off the mat)
   const mk=MACHINES[S.machine]?S.machine:'gumball',bl=$('blaster');if(bl.dataset.m!==mk||!$('blasterImg').src){bl.dataset.m=mk;$('blasterImg').src=ARTS['machine_'+mk]||sprite('blaster');$('machLabel').textContent=mach(S).name.toUpperCase()}
   $('blaster').classList.toggle('go',myTurn&&(S.pending>0||!P.hand.some(c=>matches(S,c))));
   const hand=$('hand');hand.innerHTML='';hand.classList.toggle('many',P.hand.length>12);
