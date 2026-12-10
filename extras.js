@@ -91,6 +91,51 @@
     const me = myIdx(), mine = G.mode !== 'pass' && (ev.t === me || ev.o === me && (ev.k === 'swap1' || ev.k === 'swapall'));
     return TREV[ev.k] ? TREV[ev.k][mine ? 0 : 1] : '';
   }
+  // Fixed spoken phrases for text that has names / numbers in it: the screen shows the full text, the voice plays one
+  // recorded phrase (never the device voice mixed with clips). The Narrator reads BOON/DOOM boxes + game announcements.
+  const nclip = t => VIDX && VIDX['narrator' + vkey(t)];
+  const MYS_SAY = {
+    poof: 'BOON! Magic Eraser! Poof! One card vanished!', poof2: 'BOON! Double Poof! Two cards vanished! Wowee!',
+    unicorn: 'BOON! Unicorn Magic! A card turned into a Wild card! Sparkle sparkle!', shield: 'BOON! Bubble Shield! The next Surprise card will bounce right off!',
+    potato: 'BOON! Hot Potato! A card got tossed away! Hot hot hot!', rocket: 'BOON! Rocket Shoes! An extra turn! Zoom!',
+    clover: 'BOON! Lucky Clover! Next time, the card machine gives nothing!', cookie: 'BOON! Cookie Crunch! Two cards munched, just one spit out! Crunch crunch!',
+    broom: 'BOON! Spider Broom! No more Trevor tricks on this player! Shoo, Trevor!',
+    sock: 'DOOM! Stinky Sock! Pee-yew! One extra card!', pie: 'DOOM! Pie in the Face! Splat! Two extra cards!', banana: 'DOOM! Banana Peel! Slip! The next turn is missed!',
+    crab: 'DOOM! Pinchy Crab! Pinch pinch! One extra card, and a missed turn!', bee: 'DOOM! Buzzy Bees! Bzzz! Everyone else takes one extra card!',
+    tornado: 'DOOM! Twisty Tornado! Whoosh! A brand new hand, plus one extra card!', ghost: 'DOOM! Spooky Ghost! Boo! Three extra cards!',
+    web: 'DOOM! Sticky Web! Next time, the card machine goes one extra time!', storm: 'DOOM! Thunder Cloud! Rumble rumble! Next turn, use the card machine!',
+    butter: 'DOOM! Butterfingers! Oops! A card got dropped and swapped!', empty: 'EMPTY BOX! The box was empty! Better luck next time!' };
+  const rainbowSay = c => 'BOON! Rainbow Wish! The color is now ' + CINFO[c].n + '!';
+  const mysSay = ev => ev.k === 'rainbow' ? (G.S && CINFO[G.S.color] ? rainbowSay(G.S.color) : '') : MYS_SAY[ev.k] || '';
+  const EMPTIES = () => Object.values(MACHINES).map(m => m.empty);
+  const N = 'n', P = 'p', QUIET = ''; // who says it
+  const SAYMAP = [
+    [/^FLIP! Turn order switched!$/, N, 'FLIP! Turn order switched!'], [/ is skipped!$/, N, 'Skipped!'],
+    [/^ROCKET SHOES! .+ goes again!/, N, 'Rocket Shoes! Another turn! Zoom!'], [/^THUNDER CLOUD! .+ must use the /, N, 'Thunder Cloud! Time to use the card machine!'],
+    [/BUBBLE SHIELD bounced the surprise away/, N, 'Bubble Shield! The surprise bounced away! Boing!'], [/ slipped and missed a turn!/, N, 'Slipped on a banana! Missed a turn! Oopsie!'],
+    [/^DAILY SURPRISE!/, N, 'DAILY SURPRISE! Everyone gets a free BOON box today!'], [/^LUCKY CLOVER! The .+ gave NOTHING!$/, N, 'Lucky Clover! The card machine gave nothing!'],
+    [/^STICKY WEB! The .+ goes one extra time!$/, N, 'Sticky Web! The card machine goes one extra time!'],
+    [/ forgot to shout LAST CARD!/, N, 'Oops! Forgot to shout LAST CARD! Two extra cards!'], [/ shouted LAST CARD!/, N, 'LAST CARD! Only one card left!'],
+    [/^You \+ Robo-Buddy vs TREVOR!$/, N, 'You plus Robo-Buddy versus Trevor!'],
+    [/^You got (\d+) cards?!$/, N, m => +m[1] >= 1 && +m[1] <= 8 ? 'You got ' + m[1] + ' card' + (m[1] === '1' ? '' : 's') + '!' : ''],
+    [/ got \d+ cards?!$/, QUIET, ''],
+    [/^Woof! I'm /, P, 'Woof! I love my new name!'], [/ is getting sleepy\.\.\. this is the LAST game!$/, P, "I'm getting sleepy... this is the LAST game!"],
+    [/^You joined .+ family!$/, P, 'You joined the family!'], [/^Waiting for /, P, 'Waiting for the next player!'],
+    [/ took a turn\. YOUR TURN!$/, P, 'YOUR TURN!'], [/^Win \d+ games to unlock!$/, P, 'Win more games to unlock this!'],
+    [/^YOU WIN, /, P, 'You win! You did it!'], [/^(?!TEAM |TREVOR ).+ WINS!$/, P, "Good game! Let's play again!"] ];
+  function fixedFor(t) {
+    if (EMPTIES().includes(t)) return { who: N, text: t };
+    for (const [re, who, ph] of SAYMAP) { const m = re.exec(t); if (m) return { who, text: typeof ph === 'function' ? ph(m) : ph } }
+    return null }
+  // every fixed phrase, for tools/voice-lines.mjs
+  window.voiceExtra = () => {
+    const n = [].concat(Object.values(MYS_SAY), Object.keys(CINFO).map(rainbowSay), EMPTIES(),
+      SAYMAP.filter(r => r[1] === N && typeof r[2] === 'string').map(r => r[2]), [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'You got ' + i + ' card' + (i > 1 ? 's' : '') + '!'));
+    const p = [].concat(SAYMAP.filter(r => r[1] === P).map(r => r[2]), ['This game is over!', 'Approved!', 'Not added.', "You're in the family!", 'A sticker for you!', 'New message!',
+      'I found a treat for you!', 'A new sticker!', 'A new hat!', ...SLEEP, ...Object.values(LVSAY)]);
+    return { narrator: n, biscuit: p } };
+  const SLEEP = ["*Yaaawn* It's bedtime! Sweet dreams! Let's play again in the morning.", "*Yaaawn* That's all the playing for today. You did great! Let's play again tomorrow."];
+  const LVSAY = { easy: 'EASY: No dooms! Mystery boxes only help.', normal: 'NORMAL: Boons and dooms!', silly: 'SILLY: A mystery box EVERY turn!' };
   // One shared <audio> element, unlocked on the first tap (iOS only lets an element play without a tap once it has
   // played from one), so every later clip can start on its own. iOS: audio session "playback" (silent switch doesn't mute).
   let VA = null; const va = () => VA || (VA = typeof Audio !== 'undefined' ? new Audio() : null);
@@ -127,7 +172,7 @@
     return sayNow(t);
   }
   function sayNow(t) {
-    const one = clip(t); if (one) return playClips([one]);
+    const pn = pup(), one = clip(t) || (pn && t.includes(pn) && clip(t.split(pn).join('your puppy friend'))); if (one) return playClips([one]); // typed puppy names: the name-free recording
     const parts = (t.match(/[^.!?]+[.!?]*/g) || []).map(x => x.trim()).filter(Boolean);
     if (parts.length > 1 && parts.every(clip)) return playClips(parts.map(clip));
     return ttsSay(t);
@@ -140,19 +185,28 @@
     if (!VIDX) { voiceIndex().then(go); return true }
     return go();
   }
+  function sayN(text) { // the Narrator: its own clip, else the device voice reads the same fixed phrase
+    if (!speakOn() || !text) return false;
+    const go = () => { const c = nclip(text); return c ? playClips([c]) : ttsSay(text) };
+    if (!VIDX) { voiceIndex().then(go); return true } return go() }
+  function sayFixed(text, force) { // full on-screen text in, the right recorded phrase out
+    const t = cleanT(text); if (!t) return false;
+    const f = fixedFor(t); if (!f) return say(t, force);
+    if (!f.text || f.who === QUIET) return false;
+    return f.who === N ? sayN(f.text) : say(f.text, force) }
   const hush = () => { playSeq++; try { if (playing) { playing.pause(); playing = null } } catch (_) {} try { hasTTS && SP.cancel() } catch (_) {} };
   window.sayAloud = say; window.sayParts = sayParts;
   // hooks: card plays, your turn + top card, toasts, Trevor, mystery boxes, chat + stickers, tutorial, wins
   const _act = window.act; window.act = function (a) {
     if (speakOn() && a && a.t === 'play' && G.S) { const c = G.S.players[myIdx()].hand.find(x => x.id === a.id); if (c) { hush(); sayParts([cardName(c), c.c === 'wild' && a.color ? CINFO[a.color].n : '']) } }
     return _act(a) };
-  const _toast = window.toast; window.toast = function (t) { _toast(t); say(t) };
+  const _toast = window.toast; window.toast = function (t) { _toast(t); sayFixed(t) };
   const _trev = window.showTrevor; window.showTrevor = function (ev) { _trev(ev); if (!speakOn() || !ev) return; hush();
     const go = () => { const c = tclip(trevLine(ev)); return c ? playClips([c]) : sayNow(cleanT('Trevor says: ' + ev.text)) };
     if (!VIDX) { voiceIndex().then(go); return } go() };
-  const _mys = window.showMys; window.showMys = function (ev) { _mys(ev); if (ev) say(ev.title + ' ' + ev.text) };
-  const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) { if (speakOn() && clip(s[1])) sayParts([s[1]]); else say(O.name + ' sent a sticker: ' + s[1]) } };
-  const _rc = window.recvChat; window.recvChat = function (text, p, ty) { const r = _rc(text, p, ty); const O = G.S && G.S.players[p | 0]; if (O && (p | 0) !== myIdx()) { if (!ty && QUICK.includes(text)) { if (speakOn() && clip(text)) sayParts([text]); else say(O.name + ' says: ' + text) } else if (ty && r) say(O.name + ' says: ' + r) } return r }; // ty: typed family chat (already filtered)
+  const _mys = window.showMys; window.showMys = function (ev) { _mys(ev); if (ev) sayN(mysSay(ev)) };
+  const _stk = window.showStk; window.showStk = function (p, i, mine) { _stk(p, i, mine); const s = CSTK[i | 0], O = G.S && G.S.players[p | 0]; if (s && O && !mine) { if (speakOn() && clip(s[1])) sayParts([s[1]]); else say('A sticker for you!') } };
+  const _rc = window.recvChat; window.recvChat = function (text, p, ty) { const r = _rc(text, p, ty); const O = G.S && G.S.players[p | 0]; if (O && (p | 0) !== myIdx()) { if (!ty && QUICK.includes(text)) { if (speakOn() && clip(text)) sayParts([text]); else say('New message!') } else if (ty && r) say('New message!') } return r }; // ty: typed family chat (already filtered)
   const _tut = window.tutShow; window.tutShow = function () { _tut(); if (G.tut) { hush(); say($('coachText').textContent) } };
   // "your turn" + the top card, once per turn
   let spokeTurn = null;
@@ -201,7 +255,7 @@
     const r = bedReason() || 'time';
     $('sleepPup').src = sprite('pup'); $('sleepTitle').textContent = pup() + ' is sleepy!';
     $('sleepText').textContent = r === 'bed' ? "*Yaaawn* It's bedtime! Sweet dreams! Let's play again in the morning." : "*Yaaawn* That's all the playing for today. You did great! Let's play again tomorrow.";
-    $('sleepOv').classList.add('on'); say($('sleepTitle').textContent + ' ' + $('sleepText').textContent) }
+    $('sleepOv').classList.add('on'); say($('sleepText').textContent) }
   $('sleepOk').onclick = () => { sfx.tap(); $('sleepOv').classList.remove('on') };
   window.showSleep = showSleep;
   const gate = () => { if (bedReason() && !midGame()) { showSleep(); return false } return true };
@@ -295,7 +349,7 @@
   window.rollTreat = rollTreat;
   $('treatBtn').onclick = () => { if (!treatReady()) return; sfx.tap(); lsSet('cb_treat', today()); const r = rollTreat();
     $('treatPup').src = sprite('pup'); $('treatTitle').textContent = pup() + ' found a treat for you!'; $('treatImg').src = r.img; $('treatText').textContent = r.text;
-    $('treatOv').classList.add('on'); sfx.win && sfx.win(); say($('treatTitle').textContent + ' ' + r.text); renderTitleExtra() };
+    $('treatOv').classList.add('on'); sfx.win && sfx.win(); sayParts(['I found a treat for you!', /^NEW HAT/.test(r.text) ? 'A new hat!' : /^(NEW|RARE) STICKER/.test(r.text) ? 'A new sticker!' : 'A sticker for you!']); renderTitleExtra() };
   $('treatOk').onclick = () => { sfx.tap(); $('treatOv').classList.remove('on') };
 
   /* =====================================================================
@@ -425,7 +479,7 @@
     const rest = !!bedReason(); $('rematchBtn').style.display = rest || G.mode === 'async' ? 'none' : '';
     if (rest) { sleepNext = true; $('winSub').textContent = pup() + ': "*Yaaawn* Great game! Time to rest now."' }
     const tq = (/^Trevor: "(.*)"$/.exec($('winSub').textContent) || [])[1], wt = cleanT($('winText').textContent);
-    const goWin = () => { const tc = tq && tclip(tq); return tc && clip(wt) ? playClips([clip(wt), tc]) : say(wt) }; // never mixes clips with the device voice
+    const goWin = () => { const tc = tq && tclip(tq); return tc && clip(wt) ? playClips([clip(wt), tc]) : sayFixed(wt) }; // never mixes clips with the device voice
     if (!speakOn()) return; if (!VIDX) voiceIndex().then(goWin); else goWin() };
   const _render = window.render; window.render = function () {
     const S = G.S, prev = render.lastGid, prevDone = render.lastDone;
