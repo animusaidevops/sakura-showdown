@@ -55,7 +55,7 @@ small{color:#6b5f7a}
 <ul>
 <li>Names, animals, stickers, hats, scores, settings, play time and bedtime settings are saved <b>only on your device</b> (in the browser's storage).</li>
 <li><b>Read aloud</b> uses the device's own built-in voice. The words are spoken on the device and never sent anywhere.</li>
-<li>Online games connect family devices directly (WebRTC). Our own small connection server (on Fly.io, in the USA) introduces the two devices so they can find each other, and Cloudflare's STUN service tells each device its internet address for that. Neither stores game moves, chat or IP addresses. No other company is involved.</li>
+<li>Online games connect family devices directly (WebRTC). Our own small connection server (on Fly.io, in the USA) introduces the two devices so they can find each other, and Cloudflare's STUN service tells each device its internet address for that. If two devices can't connect directly (some school or mobile networks), the game is passed through Cloudflare's relay (TURN) using a password that expires after a few hours; it is still encrypted end to end, so Cloudflare can't read moves or chat. None of these store game moves, chat or IP addresses. No other company is involved.</li>
 <li>The game's fonts and code all come from our own website (or are built into the iPhone/iPad app). The game does not load anything from Google, unpkg or any other third party.</li>
 <li>The iPhone/iPad app keeps names, stickers, hats, scores and settings only on the device, separate from Safari.</li>
 </ul>
