@@ -23,7 +23,7 @@ small{color:#6b5f7a}
 <div class="box"><b>Short version:</b> Sakura Showdown has no accounts, no ads, no tracking and no analytics. We never ask for phone numbers, email addresses or real names. Family invites store only what is listed below, and a grown-up can delete it at any time.</div>
 
 <h2>Family invites: exactly what is stored</h2>
-<p>Family invites are optional and are set up by a grown-up behind the "hold 3 seconds" grown-ups button. When a family uses them, our small invite server stores:</p>
+<p>Family invites are optional and are set up by a grown-up behind the grown-ups math question. When a family uses them, our small invite server stores:</p>
 <ul>
 <li><b>A family code</b> (6 random letters) and a scrambled (hashed) copy of the 4-digit parent PIN.</li>
 <li><b>A display name and animal picture for each family device</b>, for example "Grace" and "Bunny". Names go through the same kid-safe filter as the game and are at most 12 letters. A nickname is fine.</li>
@@ -55,8 +55,8 @@ small{color:#6b5f7a}
 <ul>
 <li>Names, animals, stickers, hats, scores, settings, play time and bedtime settings are saved <b>only on your device</b> (in the browser's storage).</li>
 <li><b>Read aloud</b> uses the device's own built-in voice. The words are spoken on the device and never sent anywhere.</li>
-<li>Online games connect devices directly using PeerJS's public connection server. That server only helps devices find each other and does not store game content.</li>
-<li>The website version loads its pixel font from Google Fonts and the PeerJS library from unpkg.com. These sites see the device's IP address when the files load. The iPhone/iPad app has these files built in, so it does not contact them.</li>
+<li>Online games connect family devices directly (WebRTC). Our own small connection server (on Fly.io, in the USA) introduces the two devices so they can find each other, and Cloudflare's STUN service tells each device its internet address for that. Neither stores game moves, chat or IP addresses. No other company is involved.</li>
+<li>The game's fonts and code all come from our own website (or are built into the iPhone/iPad app). The game does not load anything from Google, unpkg or any other third party.</li>
 <li>The iPhone/iPad app keeps names, stickers, hats, scores and settings only on the device, separate from Safari.</li>
 </ul>
 
