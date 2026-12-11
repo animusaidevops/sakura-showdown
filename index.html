@@ -1238,6 +1238,13 @@ function friends(){let a=null;try{a=JSON.parse(lsGet('cb_friends')||'null')}catc
    servers and Google STUN, so no third party sees kids' devices. Moves and chat go device-to-device. */
 const PEER_OPTS={host:'sakura-showdown-peer.fly.dev',port:443,secure:true,path:'/',key:'peerjs',debug:0,
   config:{iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}};
+/* TURN fallback: our invite server mints short-lived Cloudflare TURN credentials (the key never ships in the app).
+   Fetched only when an online game starts (no request otherwise); TURN is only used when two devices can't connect directly.
+   If the fetch fails, Cloudflare STUN alone still works on most home networks. */
+const ICE={at:0,ttl:0,busy:null};
+function refreshIce(){if(ICE.busy)return ICE.busy;if(ICE.at&&Date.now()-ICE.at<ICE.ttl*1000-30*60000)return Promise.resolve();
+  ICE.busy=api('GET','/api/ice').then(j=>{if(j&&Array.isArray(j.iceServers)&&j.iceServers.length){PEER_OPTS.config.iceServers=j.iceServers;ICE.at=Date.now();ICE.ttl=Math.max(600,+j.ttl||3600)}}).catch(()=>{}).finally(()=>{ICE.busy=null});
+  return ICE.busy}
 function saveFriend(code,host){const a=friends().filter(f=>f.code!==code);a.unshift({code,host:safeName(host,'Friend')});lsSet('cb_friends',JSON.stringify(a.slice(0,4)));lsSet('cb_last',JSON.stringify({code,host}))}
 function removeFriend(code){lsSet('cb_friends',JSON.stringify(friends().filter(f=>f.code!==code)))}
 function friendName(code){const f=friends().find(x=>x.code===code);return f?safeName(f.host,'your friend'):'your friend'}
@@ -1572,7 +1579,7 @@ function openHost(host,tries,keep){
   if(!keep){show('sLobby');$('inviteNote').textContent='';$('lobbyPup').src=sprite('pup');$('lobbyLink').textContent='';['shareLink','copyLink','newLink'].forEach(i=>$(i).style.display='none');$('codeOut').textContent='....';$('lobbyNote').textContent='Getting your game ready...'+(tries?' ('+tries+')':'');$('lobbyWait').style.display='none';
   G.lobby=[{name:host.name,animal:host.animal,hat:hatOk(host.hat)?host.hat:null,back:myBackSync()}];G.conns=[];renderLobby()}
   else{G.conns=[];if(G.S){G.S.players.forEach((P,i)=>{if(i!==G.me&&!P.bot)P.bot=true});netBar(pup()+': Reconnecting... friends will hop back in!');setTimeout(()=>netBar(''),5000);after()}}
-  const code=myRoom();const peer=new Peer(PREFIX+code,PEER_OPTS);G.peer=peer;G.code=code;
+  const code=myRoom();refreshIce();const peer=new Peer(PREFIX+code,PEER_OPTS);G.peer=peer;G.code=code;
   peer.on('open',()=>{$('codeOut').textContent=code;$('lobbyNote').textContent='Tap SHARE INVITE and send the link. It is YOUR link forever! Friends tap it once, then next time they just tap PLAY WITH '+safeName(host.name,'you').toUpperCase()+'!';$('lobbyWait').style.display='';
     const link=inviteLink(code);$('lobbyLink').textContent=link;
     if(navigator.share)$('shareLink').style.display='';$('copyLink').style.display='';$('newLink').style.display='';
@@ -1634,7 +1641,7 @@ $('joinGo').onclick=()=>{const code=$('codeIn').value.trim().toUpperCase();
 function joinGame(code,auto,quick,resume){
   G.resuming=!!resume;G.quickJoin=!!quick;G.mode='online';$('joinErr').textContent='Connecting...';G.isHost=false;if(!resume)G.me=-1;G.inSetup=false;G.lobbyView=[];G.gotFull=false;$('saveTip').style.display=auto&&!(navigator.standalone)?'':'none';
   try{G.peer&&G.peer.destroy()}catch(e){}
-  const peer=new Peer(PEER_OPTS);G.peer=peer;G.code=code;let tries=0;
+  refreshIce();const peer=new Peer(PEER_OPTS);G.peer=peer;G.code=code;let tries=0;
   const connect=()=>{const conn=peer.connect(PREFIX+code,{reliable:true});G.conn=conn;G.lastHost=Date.now();let opened=false;conn.on('open',()=>{opened=true});
     clearInterval(G.hb);G.hb=setInterval(()=>{if(G.peer!==peer){clearInterval(G.hb);return}if(G.S&&!G.hostLost&&!G.resuming&&Date.now()-G.lastHost>15000){G.hostLost=true;resumeOnline()}},3000);
     conn.on('data',m=>{if(!m||typeof m!=='object'||G.peer!==peer)return;m=wireIn(m);G.lastHost=Date.now();if(G.hostLost){G.hostLost=false;netBar('')}
