@@ -9,11 +9,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Sakura Showdown</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts.css"><!-- fonts + PeerJS are served from our own site: no Google Fonts / unpkg -->
 <link rel="stylesheet" href="theme.css">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
 <style>
 /* colors, fonts and panel style come from theme.css */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -232,6 +230,8 @@ body:has(#coverOv.on) #shoutBtn{bottom:auto;top:max(8px,env(safe-area-inset-top)
 #trevorSay b{display:block;font-family:var(--font-pixel);font-size:14px;color:var(--plum);margin-bottom:10px}
 #coverOv{background:var(--me1);z-index:55}
 #winOv{background:rgba(255,244,194,.96);z-index:65}
+#gatePad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:10px 0}
+#gatePad .btn{min-width:64px;min-height:52px;padding:0;font-size:18px}
 #winOv .row img{width:clamp(100px,16vw,150px);height:auto}
 .confetti{position:fixed;top:-20px;width:12px;height:12px;z-index:66;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -291,7 +291,7 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
     <button class="btn g" data-go="bot" id="cpuBtn">PLAY vs <span id="cpuName">BISCUIT</span><br><span style="font-size:10px">works offline</span></button>
   </div>
   <div class="row" style="margin-top:2px"><button class="btn p" id="bossBtn">BOSS: TREVOR!<br><span style="font-size:10px">team up vs Trevor</span></button><button class="btn y" id="stuffBtn">MY STUFF<br><span style="font-size:10px">stickers, hats, cards</span></button></div>
-  <div class="row" style="margin-top:6px"><button class="btn p" id="howBtn" style="font-size:11px">HOW TO PLAY</button><button class="btn w" id="setBtn" style="font-size:10px">SETTINGS</button><button class="btn w" id="modeBtn" style="font-size:10px">MODE: NORMAL</button><button class="btn w" id="grownBtn" style="font-size:10px;touch-action:none;-webkit-touch-callout:none">GROWN-UPS<br><span style="font-size:8px">hold 3 sec</span></button></div>
+  <div class="row" style="margin-top:6px"><button class="btn p" id="howBtn" style="font-size:11px">HOW TO PLAY</button><button class="btn w" id="setBtn" style="font-size:10px">SETTINGS</button><button class="btn w" id="modeBtn" style="font-size:10px">MODE: NORMAL</button><button class="btn w" id="grownBtn" style="font-size:10px;touch-action:none;-webkit-touch-callout:none">GROWN-UPS<br><span style="font-size:8px">grown-ups only</span></button></div>
 </div>
 
 <!-- MY STUFF -->
@@ -341,10 +341,11 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
     <div class="row" style="justify-content:flex-start;font-size:22px"><input type="time" id="qStart" value="20:00" style="font-size:20px"> to <input type="time" id="qEnd" value="07:00" style="font-size:20px"><button class="btn y" id="qSave" style="font-size:10px">SAVE</button><button class="btn w" id="qOff" style="font-size:10px">NO QUIET HOURS</button></div>
     <div id="qMsg" style="font-size:20px"></div>
     <div class="row" style="justify-content:flex-start"><button class="btn w" id="famLeave" style="font-size:10px">TAKE THIS DEVICE OUT OF THE FAMILY</button></div>
-    <div style="font-size:18px"><a href="privacy.html" target="_blank" rel="noopener">Privacy: what family invites store</a></div>
+    <div style="font-size:18px"><a href="privacy.html" target="_blank" rel="noopener" id="privLink">Privacy: what family invites store</a></div>
   </div>
   <button class="btn y" data-back>DONE</button>
 </div>
+<div id="gateOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="gateQ" style="background:rgba(59,47,74,.6);z-index:96"><div class="pxbox" style="padding:18px 22px;text-align:center;max-width:min(440px,94vw)"><div style="font-size:12px;color:var(--plum)">GROWN-UPS ONLY</div><h2 id="gateQ" style="margin:8px 0 4px">What is 0 + 0?</h2><div id="gateA" class="pf" aria-live="polite" style="font-size:26px;min-height:34px;letter-spacing:4px">?</div><div class="err" id="gateMsg" aria-live="polite"></div><div id="gatePad"></div><div class="row"><button class="btn w" id="gateNo">CANCEL</button></div></div></div>
 <div id="pinOv" class="ov" style="background:rgba(59,47,74,.55);z-index:91"><div class="pxbox" style="padding:22px;text-align:center;max-width:520px"><h2 id="pinText" style="margin-top:0">Parent PIN</h2><input id="pinIn" class="code pxbox" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="width:200px"><div class="err" id="pinErr"></div><div class="row"><button class="btn y" id="pinOk">OK</button><button class="btn w" id="pinNo">CANCEL</button></div></div></div>
 
 <!-- GROWN-UPS -->
@@ -433,7 +434,7 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
     <div class="setrow"><span>Calm motion</span><button class="btn" id="setCalm"></button></div>
     <div class="setrow"><span id="setPupName">Puppy: Biscuit</span><button class="btn p" id="setPup">RENAME</button></div>
     <div class="setrow"><span>Tutorial</span><button class="btn g" id="setTut">PLAY IT</button></div>
-    <div style="font-size:19px;margin-top:8px">Family invites, game codes and quiet hours are in GROWN-UPS (hold 3 sec) on the title screen.</div>
+    <div style="font-size:19px;margin-top:8px">Family invites, game codes and quiet hours are in GROWN-UPS on the title screen (a grown-up answers a math question).</div>
   </div>
   <button class="btn y" data-back>DONE</button>
 </div>
@@ -1233,13 +1234,17 @@ function okCode(c){return typeof c==='string'&&/^[A-Z]{4,6}$/.test(c)}
 function friends(){let a=null;try{a=JSON.parse(lsGet('cb_friends')||'null')}catch(e){}
   if(!Array.isArray(a)){a=[];try{const v=JSON.parse(lsGet('cb_last')||'null');if(v&&okCode(v.code))a.push({code:v.code,host:v.host})}catch(e){}lsSet('cb_friends',JSON.stringify(a))}
   const mine=lsGet('cb_room');return a.filter(f=>f&&okCode(f.code)&&f.code!==mine).slice(0,4)}
+/* Online play: our own signaling server (Fly.io) and Cloudflare's STUN, instead of PeerJS's free public
+   servers and Google STUN, so no third party sees kids' devices. Moves and chat go device-to-device. */
+const PEER_OPTS={host:'sakura-showdown-peer.fly.dev',port:443,secure:true,path:'/',key:'peerjs',debug:0,
+  config:{iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}};
 function saveFriend(code,host){const a=friends().filter(f=>f.code!==code);a.unshift({code,host:safeName(host,'Friend')});lsSet('cb_friends',JSON.stringify(a.slice(0,4)));lsSet('cb_last',JSON.stringify({code,host}))}
 function removeFriend(code){lsSet('cb_friends',JSON.stringify(friends().filter(f=>f.code!==code)))}
 function friendName(code){const f=friends().find(x=>x.code===code);return f?safeName(f.host,'your friend'):'your friend'}
 const Probe={peer:null,timer:null,live:{}};
 function stopProbe(){clearInterval(Probe.timer);Probe.timer=null;try{Probe.peer&&Probe.peer.destroy()}catch(e){}Probe.peer=null}
 function startProbe(){stopProbe();if(typeof Peer==='undefined'||typeof RTCPeerConnection==='undefined'||!friends().length)return;
-  let pr;try{pr=new Peer({debug:0})}catch(e){return}Probe.peer=pr;
+  let pr;try{pr=new Peer(PEER_OPTS)}catch(e){return}Probe.peer=pr;
   pr.on('open',probeAll);
   pr.on('error',e=>{if(Probe.peer!==pr)return;const m=String(e&&e.message||'').match(/cardblaster-trevor-v2-([A-Z]{4,6})/);if(m)setLive(m[1],false)});
   pr.on('disconnected',()=>{setTimeout(()=>{if(Probe.peer===pr&&!pr.destroyed)try{pr.reconnect()}catch(e){}},2000)});
@@ -1393,12 +1398,26 @@ function tutEnd(){lsSet('cb_tut','done');$('coach').classList.remove('on');if(G.
 $('coachNext').onclick=()=>{sfx.tap();if(!G.tut)return;const st=TUT[G.tut.step];if(st&&st.done)return tutEnd();G.tut.step++;tutShow()};
 $('coachSkip').onclick=()=>{sfx.tap();tutEnd()};
 
-/* ---------- HOLD-TO-OPEN (grown-up gate) ---------- */
-function holdGate(b,cb){let t=null,iv=null,left=0;const label=b.innerHTML;
-  const stop=()=>{clearTimeout(t);clearInterval(iv);t=null;b.innerHTML=label};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();stop();left=3;b.textContent='HOLD... '+left;iv=setInterval(()=>{left--;if(left>0)b.textContent='HOLD... '+left},1000);t=setTimeout(()=>{stop();cb()},3000)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(t){stop();toast('Grown-ups: press and HOLD for 3 seconds')}}));
-  b.addEventListener('contextmenu',e=>e.preventDefault())}
+/* ---------- GROWN-UP GATE (Kids category parental gate) ----------
+   A new random grown-up math question every time: 2-digit addition (20-89 + 20-89) or multiplication (11-19 x 11-19).
+   In front of: the GROWN-UPS area, making a family, new game codes, invite-link sharing, and anything that leaves the app. */
+const GATE={cb:null,ans:0,typed:'',tries:0};
+function gateNew(){const r=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));let a,b,q;
+  if(Math.random()<.5){a=r(20,89);b=r(20,89);GATE.ans=a+b;q=a+' + '+b}else{a=r(11,19);b=r(11,19);GATE.ans=a*b;q=a+' × '+b}
+  $('gateQ').textContent='What is '+q+'?';GATE.typed='';$('gateA').textContent='?'}
+function gateKey(k){if(!$('gateOv').classList.contains('on'))return;
+  if(k==='del'){GATE.typed=GATE.typed.slice(0,-1)}
+  else if(k==='ok'){if(!GATE.typed)return;if(+GATE.typed===GATE.ans){const cb=GATE.cb;gateClose();sfx.tap();if(cb)cb();return}
+    GATE.tries++;if(GATE.tries>=3){gateClose();toast('Ask a grown-up to help');return}$('gateMsg').textContent='Not quite. Try this one:';gateNew();return}
+  else if(GATE.typed.length<3)GATE.typed+=k;
+  $('gateA').textContent=GATE.typed||'?'}
+function gateClose(){$('gateOv').classList.remove('on');GATE.cb=null}
+function askGrown(cb){if(!$('gatePad').childElementCount){['1','2','3','4','5','6','7','8','9','del','0','ok'].forEach(k=>{const b=document.createElement('button');b.className='btn '+(k==='ok'?'y':k==='del'?'w':'p');b.type='button';
+      b.textContent=k==='del'?'⌫':k==='ok'?'OK':k;if(k==='del')b.setAttribute('aria-label','delete');b.onclick=()=>gateKey(k);$('gatePad').appendChild(b)});
+    $('gateNo').onclick=()=>{sfx.tap();gateClose()};
+    document.addEventListener('keydown',e=>{if(!$('gateOv').classList.contains('on'))return;if(/^[0-9]$/.test(e.key))gateKey(e.key);else if(e.key==='Backspace')gateKey('del');else if(e.key==='Enter')gateKey('ok');else if(e.key==='Escape')gateClose()})}
+  GATE.cb=cb;GATE.tries=0;$('gateMsg').textContent='';gateNew();$('gateOv').classList.add('on')}
+function holdGate(b,cb){b.addEventListener('click',e=>{e.preventDefault();sfx.tap();askGrown(cb)});b.addEventListener('contextmenu',e=>e.preventDefault())}
 
 /* ---------- SCOREBOARD (saved on this device) ---------- */
 function scores(){let s=null;try{s=JSON.parse(lsGet('cb_score')||'null')}catch(e){}return s&&typeof s==='object'&&!Array.isArray(s)?s:{}}
@@ -1547,17 +1566,18 @@ function lobbyChanged(){renderLobby();broadcast({t:'lobby',players:G.lobby});typ
 function hostStart(){if(G.S||G.lobby.length<2)return;startGame(prepGame(newGame(G.lobby)));after();typedRecheck()}
 $('startBtn').onclick=()=>{sfx.tap();hostStart()};
 holdGate($('newLink'),newLinkAsk);
+$('privLink').onclick=e=>{e.preventDefault();askGrown(()=>window.open('privacy.html','_blank','noopener'))};
 function newLinkAsk(){sfx.tap();ask('Make a new game link? Your old link and code will stop working. Friends will need the new one.','YES, NEW LINK',()=>{if(G.S)return;const old=G.peer;G.peer=null;try{old&&old.destroy()}catch(e){}(G.conns||[]).forEach(s=>{try{s.conn.close()}catch(e){}});myRoom(true);openHost(G.host);toast('New link made!')},null,'NO')}
 function openHost(host,tries,keep){
   if(!keep){show('sLobby');$('inviteNote').textContent='';$('lobbyPup').src=sprite('pup');$('lobbyLink').textContent='';['shareLink','copyLink','newLink'].forEach(i=>$(i).style.display='none');$('codeOut').textContent='....';$('lobbyNote').textContent='Getting your game ready...'+(tries?' ('+tries+')':'');$('lobbyWait').style.display='none';
   G.lobby=[{name:host.name,animal:host.animal,hat:hatOk(host.hat)?host.hat:null,back:myBackSync()}];G.conns=[];renderLobby()}
   else{G.conns=[];if(G.S){G.S.players.forEach((P,i)=>{if(i!==G.me&&!P.bot)P.bot=true});netBar(pup()+': Reconnecting... friends will hop back in!');setTimeout(()=>netBar(''),5000);after()}}
-  const code=myRoom();const peer=new Peer(PREFIX+code,{debug:0});G.peer=peer;G.code=code;
+  const code=myRoom();const peer=new Peer(PREFIX+code,PEER_OPTS);G.peer=peer;G.code=code;
   peer.on('open',()=>{$('codeOut').textContent=code;$('lobbyNote').textContent='Tap SHARE INVITE and send the link. It is YOUR link forever! Friends tap it once, then next time they just tap PLAY WITH '+safeName(host.name,'you').toUpperCase()+'!';$('lobbyWait').style.display='';
     const link=inviteLink(code);$('lobbyLink').textContent=link;
     if(navigator.share)$('shareLink').style.display='';$('copyLink').style.display='';$('newLink').style.display='';
-    $('shareLink').onclick=()=>{sfx.tap();try{navigator.share({title:GAME_TITLE,text:"Come play "+GAME_TITLE+" with "+host.name+'! Tap the link to join:',url:link}).catch(()=>{})}catch(e){}};
-    $('copyLink').onclick=()=>{try{navigator.clipboard.writeText(link).then(()=>toast('Link copied!'),()=>toast('Copy the link above'))}catch(e){toast('Copy the link above')}}});
+    $('shareLink').onclick=()=>{sfx.tap();askGrown(()=>{try{navigator.share({title:GAME_TITLE,text:"Come play "+GAME_TITLE+" with "+host.name+'! Tap the link to join:',url:link}).catch(()=>{})}catch(e){}})};
+    $('copyLink').onclick=()=>{sfx.tap();askGrown(()=>{try{navigator.clipboard.writeText(link).then(()=>toast('Link copied!'),()=>toast('Copy the link above'))}catch(e){toast('Copy the link above')}})}});
   peer.on('error',e=>{if(G.peer!==peer)return;if(e.type==='unavailable-id'){peer.destroy();const t=(tries||0)+1;
       if(t<=10)setTimeout(()=>{if(G.peer===peer)openHost(host,t,keep)},3000);
       else{$('lobbyNote').textContent='Your game seems to be open on another screen. Close it there and try again, or tap NEW LINK.';$('newLink').style.display=''}}
@@ -1614,7 +1634,7 @@ $('joinGo').onclick=()=>{const code=$('codeIn').value.trim().toUpperCase();
 function joinGame(code,auto,quick,resume){
   G.resuming=!!resume;G.quickJoin=!!quick;G.mode='online';$('joinErr').textContent='Connecting...';G.isHost=false;if(!resume)G.me=-1;G.inSetup=false;G.lobbyView=[];G.gotFull=false;$('saveTip').style.display=auto&&!(navigator.standalone)?'':'none';
   try{G.peer&&G.peer.destroy()}catch(e){}
-  const peer=new Peer({debug:0});G.peer=peer;G.code=code;let tries=0;
+  const peer=new Peer(PEER_OPTS);G.peer=peer;G.code=code;let tries=0;
   const connect=()=>{const conn=peer.connect(PREFIX+code,{reliable:true});G.conn=conn;G.lastHost=Date.now();let opened=false;conn.on('open',()=>{opened=true});
     clearInterval(G.hb);G.hb=setInterval(()=>{if(G.peer!==peer){clearInterval(G.hb);return}if(G.S&&!G.hostLost&&!G.resuming&&Date.now()-G.lastHost>15000){G.hostLost=true;resumeOnline()}},3000);
     conn.on('data',m=>{if(!m||typeof m!=='object'||G.peer!==peer)return;m=wireIn(m);G.lastHost=Date.now();if(G.hostLost){G.hostLost=false;netBar('')}

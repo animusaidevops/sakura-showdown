@@ -6,7 +6,7 @@
        the device joins the family as PENDING and goes straight into the game lobby; zero typing
    - grown-up devices get "<name>'s device wants to join your family" and approve with one tap (no PIN)
    Kid-safe: never asks for Contacts; the share sheet is the only way a link leaves the device.
-   The first family on a device is still made by a grown-up (hold 3 sec): that device approves new ones. */
+   The first family on a device is still made by a grown-up (math-question gate): that device approves new ones. */
 (function () {
   'use strict';
   if (typeof INVITE_API === 'undefined' || !INVITE_API) return;
@@ -87,7 +87,7 @@
     const grid = $('shareGrid'); grid.innerHTML = '';
     if (!fam()) {
       sayMsg('A grown-up sets up the family once. Then everyone can invite with one tap!');
-      const b = tile('p new', null, 'GROWN-UPS: HOLD 3 SEC', null); b.insertAdjacentHTML('afterbegin', '<span class="big">&#x1F46A;</span>');
+      const b = tile('p new', null, 'GROWN-UPS ONLY', null); b.insertAdjacentHTML('afterbegin', '<span class="big">&#x1F46A;</span>');
       b.style.touchAction = 'none'; grid.appendChild(b);
       holdGate(b, () => { $('shareOv').classList.remove('on'); show('sFamily'); renderFamily(); setTimeout(() => $('famCreate').click(), 50) });
       return;
@@ -101,7 +101,8 @@
         api('POST', '/api/invite', { to: m.id, room: myRoom() }).then(r => { note.textContent = r.status === 'sent' ? 'Waiting for ' + n + '... \u{1F514} sent!' : r.status === 'held' ? 'Waiting for ' + n + '... It is quiet hours, so ' + n + ' will see the invite in the game.' : 'Waiting for ' + n + '... (' + n + ' has not turned on invites yet.)' })
           .catch(e => { note.textContent = e.error === 'wait' ? 'Invite already sent! Wait ' + (e.retryIn | 0) + ' seconds.' : e.error === 'pending' ? n + ' needs a grown-up to say OK first.' : 'Could not send the invite.' });
       })));
-      const nb = tile('y new', null, 'SOMEONE NEW', () => { sfx.tap(); shareNew() }); nb.insertAdjacentHTML('afterbegin', '<span class="big">&#x2795;</span>'); grid.appendChild(nb);
+      // SOMEONE NEW sends a link out of the app: grown-up math gate first
+      const nb = tile('y new', null, 'SOMEONE NEW', () => { sfx.tap(); askGrown(shareNew) }); nb.insertAdjacentHTML('afterbegin', '<span class="big">&#x2795;</span>'); grid.appendChild(nb);
     };
     draw(); sayMsg(famMembers().length ? 'Tap someone to send a buzz! \u{1F514}' : 'Tap SOMEONE NEW to send a link.');
     famLoad().then(j => { if (j && $('shareOv').classList.contains('on')) draw() });
