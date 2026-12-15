@@ -1564,7 +1564,7 @@ function netBar(t){const b=$('netBar');if(t){b.textContent=t;b.classList.add('on
 function safeName(n,dflt){n=String(n||'').slice(0,12);return checkText(n).ok?n:(dflt||'Friend')}
 function playerRow(el,list){el.innerHTML='';list.forEach(p=>{const d=document.createElement('div');d.className='lp';const im=document.createElement('img');im.className='spr';
   im.src=ANIMALS.some(a=>a.id===p.animal)?avatar(p):sprite('pup');const s=document.createElement('span');s.textContent=safeName(p.name);d.append(im,s);el.appendChild(d)})}
-$('hostBtn').onclick=()=>{sfx.tap();setup('Who are you?',null,host=>{G.isHost=true;G.me=0;G.host=host;openHost(host)})};
+$('hostBtn').onclick=()=>{sfx.tap();askGrown(()=>setup('Who are you?',null,host=>{G.isHost=true;G.me=0;G.host=host;openHost(host)}))};
 function renderLobby(){const n=G.lobby.length;playerRow($('lobbyList'),G.lobby);
   $('waitMsg').textContent=n<2?'Waiting for friends to join':n+' players are here! Waiting for more';
   $('waitSub').textContent=n<2?'Up to 4 players. Keep this screen open!':(n<MAXP?'Tap START when ready! Friends can still join later (up to 4).':'');
@@ -1632,7 +1632,7 @@ function flashNote(t){netBar(t);clearTimeout(G.noteT);G.noteT=setTimeout(()=>net
 function dropSlot(slot){if(slot.dropped)return;slot.dropped=true;G.conns=G.conns.filter(s=>s!==slot);if(slot.p<0)return;
   if(!G.S){G.lobby.splice(slot.p,1);G.conns.forEach(s=>{if(s.p>slot.p){s.p--;try{s.conn.send({t:'welcome',p:s.p})}catch(e){}}});lobbyChanged()}
   else{const L=G.S.players[slot.p];if(L&&!L.bot){L.bot=true;flashNote(L.name+' left the game. Robo-Buddy will play for them!');broadcast({t:'left',p:slot.p});after()}typedRecheck()}}
-$('joinBtn').onclick=()=>{sfx.tap();$('codeIn').value='';$('joinErr').textContent='';show('sJoin');setTimeout(()=>{try{$('codeIn').focus()}catch(e){}},50)};
+$('joinBtn').onclick=()=>{sfx.tap();askGrown(()=>{$('codeIn').value='';$('joinErr').textContent='';show('sJoin');setTimeout(()=>{try{$('codeIn').focus()}catch(e){}},50)})};
 $('codeIn').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');$('joinErr').textContent=''});
 function renderWait(L){L=L||[];playerRow($('waitList'),L);$('waitHost').textContent=L[0]?safeName(L[0].name,'your friend'):'your friend'}
 $('joinGo').onclick=()=>{const code=$('codeIn').value.trim().toUpperCase();
