@@ -158,9 +158,17 @@
       try { const pr = loadProf(); if (!pr) saveProf({ name: r.member.name, animal: r.member.animal }) } catch (_) {}
       go();
       setTimeout(() => toast('You joined ' + safeName(r.from || info.from, 'your') + "'s family! \u{1F338}"), 900);
-      if (native && window.enablePush) setTimeout(() => window.enablePush(), 4000); // so the "you're in" + future invites can reach this device
+      if (native) lsSet('cb_push_ask', '1'); setTimeout(offerPush, 1500); // never asks for notifications by itself: offers it to a grown-up (math question first)
     } finally { linkBusy = false }
   }
+  /* after joining from a link (app only): one quiet offer on the title screen, for a grown-up. The iOS permission
+     prompt can only follow the math question; NOT NOW leaves it to GROWN-UPS > FAMILY INVITES. */
+  function offerPush() {
+    if (!native || !fam() || lsGet('cb_push_ask') !== '1' || !$('sTitle').classList.contains('on') || document.querySelector('.ov.on')) return;
+    lsSet('cb_push_ask', '0'); if (lsGet('cb_push') === '1') return;
+    ask('Grown-ups: should this device get a buzz when family wants to play?', 'GROWN-UPS ONLY', () => window.enablePush(), null, 'NOT NOW');
+  }
+  { const baseTitle = window.refreshTitle; if (baseTitle) window.refreshTitle = function () { const r = baseTitle.apply(this, arguments); setTimeout(offerPush, 900); return r } }
   window.linkJoin = linkJoin;
   window.linkFromUrl = u => { const m = String(u || '').match(LINK_RE); if (m) { linkJoin(m[1]); return true } const q = String(u || '').match(/[?&#]join=([A-Za-z0-9]{20,40})/); if (q) { linkJoin(q[1]); return true } return false };
   // web: ?join=<token> from the sakura.animusai.net/join/<token> page ("Play now in your browser")

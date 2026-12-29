@@ -166,7 +166,7 @@ html.calm .ani.sel img{animation:none}
   #gem.chip{margin-top:4px;min-height:22px;font-size:7px}
   #turnBanner{font-size:10px}
 }
-/* the LAST CARD shout on the pass screen sits top-left, clear of the MENU/MUSIC/SOUND cluster (UAT: Mia) */
+/* the LAST CARD shout on the pass screen sits top-left, clear of the MENU/MUSIC/SOUND cluster */
 body:has(#coverOv.on) #shoutBtn{left:max(8px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 190px);white-space:normal}
 /* opponent names never wrap mid-word (12 letters max; shrink a little when 3-4 players share the row) */
 #opp .obox .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}

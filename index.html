@@ -355,7 +355,7 @@ button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]
     <div class="row" style="justify-content:flex-start"><button class="btn g" id="famOpen" style="font-size:12px">FAMILY INVITES &#x1F514;</button></div>
     <div class="gsec">CHAT</div>
     <div class="setrow"><span>Allow typed chat with family</span><button class="btn" id="gTyped"></button></div>
-    <div style="font-size:18px">Typing only turns on when every player is an approved family device. With anyone else (or vs the puppy), kids use phrases and stickers. Messages go device to device and are never saved.</div>
+    <div style="font-size:18px">Off until a grown-up turns it on, on each device. Even then, typing only works when every player is an approved family device with typed chat on. With anyone else (or vs the puppy), kids use phrases and stickers. Messages go device to device and are never saved.</div>
     <div class="gsec">THIS iPAD'S GAME LINK</div>
     <div id="gMyCode"></div>
     <div id="gMyLink" style="font-size:19px;word-break:break-all"></div>
@@ -1113,11 +1113,11 @@ const BOT_REPLIES=['Good luck!','Nice move!','Hehehe','Watch out for Trevor!','Y
 G.lastSend=0;
 function chatOn(){return G.mode==='online'||G.mode==='bot'||G.mode==='boss'}
 /* typed chat: only in online rooms where EVERY player is an approved family device (host checks signed passes
-   with the invite server), and only if this device's grown-up setting allows it. Messages go device to device
+   with the invite server), and only on devices where a grown-up turned it on (off by default, behind the math question). Messages go device to device
    (relay through the host), are never sent to the server, saved or logged. Biscuit games: phrases + stickers only. */
 G.typed=false;G.typedSeq=0;
 const PASS={v:null,exp:0};
-function typedPref(){return flag('cb_typed',true)}
+function typedPref(){return flag('cb_typed',false)}
 function typedOn(){return G.mode==='online'&&!!G.S&&G.typed&&typedPref()}
 async function chatPass(){if(!typedPref()||!fam())return null;let meta={};try{meta=JSON.parse(lsGet('cb_fam_meta')||'{}')||{}}catch(e){}if(meta.pending)return null;
   if(PASS.v&&PASS.exp>Date.now()+600000)return PASS.v;
@@ -1311,7 +1311,11 @@ function initFamily(){
 function b64uBytes(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
 function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function isStandalone(){return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
-async function enablePush(){const msg=$('famPushMsg');
+/* the ONE way to turn on notifications: the grown-up math question first, every time, whoever asks (family screen, invite link).
+   pushNow() is what a right answer runs; the iPhone/iPad app swaps in its own (native.js). Never call pushNow() directly. */
+function enablePush(){askGrown(()=>window.pushNow())}
+window.pushNow=pushNow;
+async function pushNow(){const msg=$('famPushMsg');
   if(isIOS()&&!isStandalone()){$('a2hs').style.display='';msg.textContent='';return}
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){msg.textContent='This browser cannot show invites. On iPhone/iPad: update iOS, then use the Home Screen app.';return}
   let perm;try{perm=await Notification.requestPermission()}catch(e){perm='denied'}
@@ -1443,7 +1447,9 @@ function renderGrown(){const r=lsGet('cb_room');{const b=$('gTyped'),v=typedPref
     const x=document.createElement('button');x.className='btn w';x.style.cssText='font-size:9px;padding:6px 8px;margin:0';x.textContent='REMOVE';
     x.onclick=()=>ask('Remove '+safeName(f.host,'this friend')+' from the title screen?','REMOVE',()=>{removeFriend(f.code);renderGrown()},null,'NO');d.append(s,x);box.appendChild(d)});
   const s=scores(),names=Object.keys(s);$('gScore').textContent=names.length?scoreLine(names):'No games finished yet.'}
-$('gTyped').onclick=()=>{setFlag('cb_typed',!typedPref());PASS.v=null;sfx.tap();renderGrown();if(G.mode==='online'&&G.isHost)typedRecheck();else{chatUI();if(G.mode==='online'&&G.conn&&G.conn.open){if(typedPref())sendPass(G.conn);else try{G.conn.send({t:'pass',pass:''})}catch(e){}}}};
+/* typed chat is OFF until a grown-up turns it on: turning ON asks the math question again (this screen may have been left open), turning off never does */
+$('gTyped').onclick=()=>{sfx.tap();if(typedPref())typedSet(false);else askGrown(()=>typedSet(true))};
+function typedSet(on){setFlag('cb_typed',on);PASS.v=null;renderGrown();if(G.mode==='online'&&G.isHost)typedRecheck();else{chatUI();if(G.mode==='online'&&G.conn&&G.conn.open){if(typedPref())sendPass(G.conn);else try{G.conn.send({t:'pass',pass:''})}catch(e){}}}}
 $('gCopy').onclick=()=>{const r=lsGet('cb_room');if(!r)return;try{navigator.clipboard.writeText(inviteLink(r)).then(()=>toast('Link copied!'),()=>toast('Copy the link above'))}catch(e){toast('Copy the link above')}};
 $('gRestore').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'')});
 $('gRestoreGo').onclick=()=>{const c=$('gRestore').value.trim().toUpperCase();if(!/^[A-Z]{6}$/.test(c)){toast('Type all 6 letters');sfx.bad();return}
